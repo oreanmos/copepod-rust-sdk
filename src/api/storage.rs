@@ -8,7 +8,8 @@ use crate::models::MeStorageUsage;
 impl CopepodClient {
     /// GET `…/auth/{collection}/me/storage` with the app-user bearer: the signed-in user's own
     /// storage usage. `used_bytes` includes originals kept beside optimised images;
-    /// `file_count` and `optimised_saved_bytes` do not count them.
+    /// `file_count` and `optimised_saved_bytes` exclude files whose original is kept.
+    /// Older servers answer 404 (see `CopepodError::is_route_missing`).
     ///
     /// # Errors
     /// `InvalidArgument` for an empty id.

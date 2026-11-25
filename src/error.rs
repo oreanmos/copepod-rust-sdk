@@ -319,9 +319,9 @@ pub enum CopepodError {
 }
 
 impl CopepodError {
-    /// `Some(code)` when the server refused an upload's content under the app's media policy:
-    /// 415 `unsupported_media_type`, 422 `media_too_large` / `media_processing_failed`, or
-    /// 503 `media_busy`.
+    /// `Some(code)` when the error is `Api` (or `ApiWithDetails`) with status 415, 422 or 503
+    /// and any one of the four media codes (`unsupported_media_type`, `media_too_large`,
+    /// `media_processing_failed`, `media_busy`); the status is not tied to a particular code.
     pub fn media_rejection_code(&self) -> Option<&str> {
         match self {
             Self::Api {

@@ -13,7 +13,7 @@ let f = client
 ```
 
 - `transient: true` adds `?retention=transient`; the server deletes the file after its TTL and
-  returns `expires_at`. Older servers ignore `retention`: the file is kept and `expires_at` is `None`.
+  returns `expires_at`, with or without a media policy. Older servers ignore `retention`: the file is kept and `expires_at` is `None`.
 - `size_bytes` is the **stored** size. When the server optimised an image, `original_bytes` holds
   the uploaded size and `optimised` is `Some(true)`.
 - `content_type`, `media_kind`, `original_bytes`, `optimised`, `width`, `height` and
@@ -22,7 +22,7 @@ let f = client
 ## Media codes
 
 Constants (re-exported at the crate root) and the helpers `CopepodError::media_rejection_code()`
-(`Some(code)` for the four codes at their statuses) and `is_media_busy()`:
+(`Some(code)` for any of the four codes on 415, 422 or 503) and `is_media_busy()`:
 
 | Status | Code | Meaning | Retry |
 |---|---|---|---|
@@ -38,6 +38,11 @@ Only `media_busy` is worth retrying; the server's `retry_after_secs` is not expo
 `me_storage_usage(org, app, collection)` reads `GET …/auth/{collection}/me/storage` with the
 user's bearer and returns `MeStorageUsage`:
 
-- `used_bytes` includes kept originals (`.orig`); `file_count` and `optimised_saved_bytes` exclude them.
+- `used_bytes` includes kept originals; `file_count` and `optimised_saved_bytes` exclude files whose original is kept.
+- Older servers answer 404; check `is_route_missing()`.
 - `limit_bytes` is `None` when storage is unlimited.
 - `by_kind` splits bytes into `image`, `audio` and `other`.
+
+## Path safety
+
+Upload ids are validated (`InvalidArgument` on empty, `.`/`..` or separator characters) and the filename is sent as one percent-encoded path segment; empty, `.` and `..` filenames are refused.
