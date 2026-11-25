@@ -37,20 +37,42 @@ impl CopepodClient {
         CopepodClient::handle_response_pub(resp).await
     }
 
-    /// Upload a file with options (`?retention=transient`) and parse the typed result.
+    /// Upload a file with options and parse the typed result.
+    ///
+    /// Same request as [`Self::upload_file`]; `options.transient` adds `?retention=transient`
+    /// (older servers ignore it and the file is kept). Media policy refusals arrive as `Api`
+    /// errors: see [`CopepodError::media_rejection_code`].
     #[allow(clippy::too_many_arguments)]
     pub async fn upload_file_with_options(
         &self,
-        _org_id: &str,
-        _app_id: &str,
-        _collection: &str,
-        _record_id: &str,
-        _data: Vec<u8>,
-        _filename: &str,
-        _content_type: &str,
-        _options: &UploadOptions,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        record_id: &str,
+        data: Vec<u8>,
+        filename: &str,
+        content_type: &str,
+        options: &UploadOptions,
     ) -> Result<UploadedFile> {
-        unimplemented!("launch-r7 S7")
+        let path = format!(
+            "api/platform/orgs/{}/apps/{}/files/{}/{}/{}",
+            org_id, app_id, collection, record_id, filename
+        );
+
+        let mut builder = self
+            .request(Method::POST, &path)
+            .header(reqwest::header::CONTENT_TYPE, content_type)
+            .body(data);
+        if options.transient {
+            builder = builder.query(&[("retention", "transient")]);
+        }
+        if let Some(pair) = self.token_store.get().await {
+            builder = builder.header(AUTHORIZATION, format!("Bearer {}", pair.token));
+        }
+
+        let resp = builder.send().await?;
+        let value: Value = CopepodClient::handle_response_pub(resp).await?;
+        serde_json::from_value(value).map_err(CopepodError::from)
     }
 
     /// Download a file from a record.
