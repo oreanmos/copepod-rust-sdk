@@ -214,6 +214,28 @@ pub const CAPACITY_REACHED_CODE: &str = "capacity_reached";
 /// `used_bytes`, `limit_bytes` and `file_bytes`. Do not retry.
 pub const STORAGE_QUOTA_EXCEEDED_CODE: &str = "storage_quota_exceeded";
 
+/// 415 on an upload: the app's media policy refuses the file's type.
+pub const UNSUPPORTED_MEDIA_TYPE_CODE: &str = "unsupported_media_type";
+
+/// 422 on an upload: the file passes a size, pixel or frame limit of the media policy.
+pub const MEDIA_TOO_LARGE_CODE: &str = "media_too_large";
+
+/// 422 on an upload: an image could not be decoded or re-encoded.
+pub const MEDIA_PROCESSING_FAILED_CODE: &str = "media_processing_failed";
+
+/// 503 on an upload: image processing is saturated. The only media code worth retrying.
+pub const MEDIA_BUSY_CODE: &str = "media_busy";
+
+fn is_media_code(code: &str) -> bool {
+    matches!(
+        code,
+        UNSUPPORTED_MEDIA_TYPE_CODE
+            | MEDIA_TOO_LARGE_CODE
+            | MEDIA_PROCESSING_FAILED_CODE
+            | MEDIA_BUSY_CODE
+    )
+}
+
 /// Errors returned by the Copepod SDK.
 ///
 /// This enum is `#[non_exhaustive]`: new variants can be added without a breaking
@@ -297,6 +319,30 @@ pub enum CopepodError {
 }
 
 impl CopepodError {
+    /// `Some(code)` when the error is `Api` (or `ApiWithDetails`) with status 415, 422 or 503
+    /// and any one of the four media codes (`unsupported_media_type`, `media_too_large`,
+    /// `media_processing_failed`, `media_busy`); the status is not tied to a particular code.
+    pub fn media_rejection_code(&self) -> Option<&str> {
+        match self {
+            Self::Api {
+                status: 415 | 422 | 503,
+                code: Some(code),
+                ..
+            }
+            | Self::ApiWithDetails {
+                status: 415 | 422 | 503,
+                code: Some(code),
+                ..
+            } if is_media_code(code) => Some(code.as_str()),
+            _ => None,
+        }
+    }
+
+    /// 503 `media_busy`: safe for the caller to retry the upload later.
+    pub fn is_media_busy(&self) -> bool {
+        self.media_rejection_code() == Some(MEDIA_BUSY_CODE) && self.api_status() == Some(503)
+    }
+
     /// Whether the server has no such route: a 404 with an empty body (axum's answer on a node
     /// older than the route), arriving as `Api { status: 404, code: None, message: "Unknown error" }`.
     /// A Copepod JSON 404 (`laya_task_unknown`, unknown app, ...) is not a missing route.
