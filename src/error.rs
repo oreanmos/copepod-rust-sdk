@@ -214,6 +214,18 @@ pub const CAPACITY_REACHED_CODE: &str = "capacity_reached";
 /// `used_bytes`, `limit_bytes` and `file_bytes`. Do not retry.
 pub const STORAGE_QUOTA_EXCEEDED_CODE: &str = "storage_quota_exceeded";
 
+/// 415 on an upload: the app's media policy refuses the file's type.
+pub const UNSUPPORTED_MEDIA_TYPE_CODE: &str = "unsupported_media_type";
+
+/// 422 on an upload: the file passes a size, pixel or frame limit of the media policy.
+pub const MEDIA_TOO_LARGE_CODE: &str = "media_too_large";
+
+/// 422 on an upload: an image could not be decoded or re-encoded.
+pub const MEDIA_PROCESSING_FAILED_CODE: &str = "media_processing_failed";
+
+/// 503 on an upload: image processing is saturated. The only media code worth retrying.
+pub const MEDIA_BUSY_CODE: &str = "media_busy";
+
 /// Errors returned by the Copepod SDK.
 ///
 /// This enum is `#[non_exhaustive]`: new variants can be added without a breaking
@@ -297,6 +309,16 @@ pub enum CopepodError {
 }
 
 impl CopepodError {
+    /// `Some(code)` when the server refused an upload's content under the app's media policy.
+    pub fn media_rejection_code(&self) -> Option<&str> {
+        unimplemented!("launch-r7 S7")
+    }
+
+    /// 503 `media_busy`: safe for the caller to retry the upload later.
+    pub fn is_media_busy(&self) -> bool {
+        unimplemented!("launch-r7 S7")
+    }
+
     /// Whether the server has no such route: a 404 with an empty body (axum's answer on a node
     /// older than the route), arriving as `Api { status: 404, code: None, message: "Unknown error" }`.
     /// A Copepod JSON 404 (`laya_task_unknown`, unknown app, ...) is not a missing route.

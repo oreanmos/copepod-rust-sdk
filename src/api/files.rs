@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
-use crate::models::ImageTransformRequest;
+use crate::models::{ImageTransformRequest, UploadOptions, UploadedFile};
 
 impl CopepodClient {
     /// Upload a file to a record field.
@@ -35,6 +35,22 @@ impl CopepodClient {
 
         let resp = builder.send().await?;
         CopepodClient::handle_response_pub(resp).await
+    }
+
+    /// Upload a file with options (`?retention=transient`) and parse the typed result.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn upload_file_with_options(
+        &self,
+        _org_id: &str,
+        _app_id: &str,
+        _collection: &str,
+        _record_id: &str,
+        _data: Vec<u8>,
+        _filename: &str,
+        _content_type: &str,
+        _options: &UploadOptions,
+    ) -> Result<UploadedFile> {
+        unimplemented!("launch-r7 S7")
     }
 
     /// Download a file from a record.
