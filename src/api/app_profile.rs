@@ -1,4 +1,4 @@
-//! The signed-in app user's own display name.
+//! The signed-in app user's own record and display name.
 
 use super::spaces::{base, validate_id};
 use crate::client::CopepodClient;
@@ -6,6 +6,21 @@ use crate::error::Result;
 use crate::models::AppProfile;
 
 impl CopepodClient {
+    /// Read the caller's own auth record (`GET auth/{collection}/me`, app-user
+    /// bearer). Credentials and the collection's hidden fields are never in it.
+    /// The server answers 401 for a missing or foreign token, an API key, or a
+    /// collection that does not hold the caller.
+    pub async fn app_auth_me(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+    ) -> Result<serde_json::Value> {
+        validate_id("collection", collection)?;
+        self.get(&format!("{}/auth/{collection}/me", base(org_id, app_id)))
+            .await
+    }
+
     /// Read the caller's name (`GET auth/{collection}/me/profile`, app-user bearer).
     pub async fn get_my_profile(
         &self,

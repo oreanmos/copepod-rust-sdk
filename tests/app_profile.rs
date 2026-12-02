@@ -137,6 +137,53 @@ async fn rejects_a_bad_collection_before_any_call() {
             matches!(err, CopepodError::InvalidArgument(_)),
             "{bad:?}: {err:?}"
         );
+        let err = c.app_auth_me("org", "app", bad).await.unwrap_err();
+        assert!(
+            matches!(err, CopepodError::InvalidArgument(_)),
+            "{bad:?}: {err:?}"
+        );
     }
     assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+const ME: &str = "/api/platform/orgs/org/apps/app/auth/users/me";
+
+#[tokio::test]
+async fn app_auth_me_sends_bearer_and_returns_the_record() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(ME))
+        .and(header("authorization", "Bearer user-bearer"))
+        .and(no_api_key)
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"id": "u1", "email": "a@example.com", "verified": true})),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let me = client(&server)
+        .app_auth_me("org", "app", "users")
+        .await
+        .unwrap();
+    assert_eq!(me["id"], "u1");
+    assert_eq!(me["email"], "a@example.com");
+}
+
+#[tokio::test]
+async fn app_auth_me_surfaces_401() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(ME))
+        .respond_with(
+            ResponseTemplate::new(401)
+                .set_body_json(json!({"code": "unauthorized", "message": "m"})),
+        )
+        .mount(&server)
+        .await;
+    let err = client(&server)
+        .app_auth_me("org", "app", "users")
+        .await
+        .unwrap_err();
+    assert_eq!(err.api_status(), Some(401), "{err:?}");
 }
