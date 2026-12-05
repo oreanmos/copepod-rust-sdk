@@ -209,6 +209,12 @@ pub struct RegisterWithBillingIntentRequest {
     pub acquisition: Option<super::audience::LeadAcquisition>,
 }
 
+/// An app's billing signup and trial settings: the answer to the settings GET.
+///
+/// It also works as a PUT body, but then it re-sends every older field as read (for example
+/// `trial_plan_slug: None` clears the stored plan slug, and `Some(stored)` identity values are
+/// validated again by the server). To change one setting, send an [`AppBillingSettingsUpdate`]
+/// instead: it only carries the keys you set.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppBillingSettings {
     #[serde(default)]
@@ -225,21 +231,92 @@ pub struct AppBillingSettings {
     #[serde(default)]
     pub trial_plan_slug: Option<String>,
     /// Name shown on payment descriptions. `None` is omitted from a PUT, so the server keeps
-    /// the stored value.
+    /// the stored value. An empty or whitespace-only `Some` clears it on the server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub statement_name: Option<String>,
     /// Page the buyer returns to after sign-up checkout. `None` is omitted from a PUT, so the
-    /// server keeps the stored value.
+    /// server keeps the stored value. An empty or whitespace-only `Some` clears it on the server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signup_return_url: Option<String>,
     /// Mollie profile the app sells under. `None` is omitted from a PUT, so the server keeps
-    /// the stored value.
+    /// the stored value. An empty or whitespace-only `Some` clears it on the server.
+    ///
+    /// A server without Mollie profile support drops this key silently (the PUT still answers
+    /// 200), so check the value in the returned settings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mollie_profile_id: Option<String>,
 }
 
 fn default_true() -> bool {
     true
+}
+
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for super::AppBillingSettings {}
+    impl Sealed for super::AppBillingSettingsUpdate {}
+}
+
+/// A body accepted by `update_app_billing_settings`: [`AppBillingSettingsUpdate`] (recommended)
+/// or [`AppBillingSettings`]. Sealed: it cannot be implemented outside this crate.
+pub trait BillingSettingsBody: sealed::Sealed + Serialize {}
+impl BillingSettingsBody for AppBillingSettings {}
+impl BillingSettingsBody for AppBillingSettingsUpdate {}
+
+/// The recommended body for `update_app_billing_settings`: every key the server's PUT accepts,
+/// each optional. An unset field (`None`) is never sent, so the server keeps its stored value.
+///
+/// ```
+/// # use copepod_sdk::AppBillingSettingsUpdate;
+/// let body = AppBillingSettingsUpdate {
+///     statement_name: Some("Shop".into()),
+///     ..Default::default()
+/// };
+/// assert_eq!(serde_json::to_string(&body).unwrap(), r#"{"statement_name":"Shop"}"#);
+/// ```
+///
+/// Sending an empty or whitespace-only string for `statement_name`, `signup_return_url` or
+/// `mollie_profile_id` clears that value on the server. This type has no way to send an
+/// explicit `null` (clearing `trial_plan_slug` or `billing_manage_url`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct AppBillingSettingsUpdate {
+    /// Whether registration needs a billing intent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub registration_requires_billing: Option<bool>,
+    /// Amount authorised at trial start, in cents.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trial_authorization_amount_cents: Option<i64>,
+    /// Days of grace after a trial.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trial_grace_days: Option<i32>,
+    /// Countries a buyer may bill from.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowed_billing_countries: Option<Vec<String>>,
+    /// Whether a trial needs a payment method.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trial_requires_payment_method: Option<bool>,
+    /// Plan slug a trial starts on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trial_plan_slug: Option<String>,
+    /// Whether lifecycle emails are sent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lifecycle_emails_enabled: Option<bool>,
+    /// Page the lifecycle emails link to for managing billing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub billing_manage_url: Option<String>,
+    /// Days before renewal a reminder is sent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub renewal_reminder_days: Option<i64>,
+    /// Name shown on payment descriptions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub statement_name: Option<String>,
+    /// Page the buyer returns to after sign-up checkout.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signup_return_url: Option<String>,
+    /// Mollie profile the app sells under. A server without Mollie profile support drops this
+    /// key silently, so check the returned settings.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mollie_profile_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

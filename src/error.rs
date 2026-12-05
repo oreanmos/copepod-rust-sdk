@@ -230,9 +230,9 @@ pub const MEDIA_BUSY_CODE: &str = "media_busy";
 pub const ORIGIN_NOT_ALLOWED_CODE: &str = "origin_not_allowed";
 /// 422: a payment needs a return page and none was sent or configured.
 pub const REDIRECT_URL_REQUIRED_CODE: &str = "redirect_url_required";
-/// 422: billing settings `statement_name` refused.
+/// 422: `statement_name` refused (billing settings PUT or app settings PATCH).
 pub const STATEMENT_NAME_INVALID_CODE: &str = "statement_name_invalid";
-/// 422: billing settings `signup_return_url` refused.
+/// 422: `signup_return_url` refused (billing settings PUT or app settings PATCH).
 pub const SIGNUP_RETURN_URL_INVALID_CODE: &str = "signup_return_url_invalid";
 /// 422: billing settings `mollie_profile_id` unknown or blocked at Mollie.
 pub const MOLLIE_PROFILE_INVALID_CODE: &str = "mollie_profile_invalid";

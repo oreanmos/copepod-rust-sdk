@@ -7,8 +7,9 @@ use crate::models::{
     AiUsageCheckRequest, AiUsageCheckResponse, AiUsageReportRequest, AiUsageReportResponse,
     AiUsageStatus, AppBillingCatalog, AppBillingSettings, AppPlanChangePreview,
     AppPlanChangeRequest, AppPlanChangeResponse, BillingIntentCheckoutRequest,
-    BillingIntentCheckoutResponse, BillingIntentCreate, BillingIntentResponse, CheckoutSession,
-    DiscountCampaign, DiscountCampaignInput, Plan, RegisterWithBillingIntentRequest, Subscription,
+    BillingIntentCheckoutResponse, BillingIntentCreate, BillingIntentResponse, BillingSettingsBody,
+    CheckoutSession, DiscountCampaign, DiscountCampaignInput, Plan,
+    RegisterWithBillingIntentRequest, Subscription,
 };
 
 impl CopepodClient {
@@ -102,11 +103,16 @@ impl CopepodClient {
     }
 
     /// Update app billing signup/trial settings.
+    ///
+    /// Send an [`AppBillingSettingsUpdate`](crate::AppBillingSettingsUpdate) to change only the
+    /// fields you set: unset fields are not sent and the server keeps them. An
+    /// [`AppBillingSettings`] body also works, but it
+    /// re-sends every older field as read (`trial_plan_slug: None` clears it).
     pub async fn update_app_billing_settings(
         &self,
         org_id: &str,
         app_id: &str,
-        body: &AppBillingSettings,
+        body: &impl BillingSettingsBody,
     ) -> Result<AppBillingSettings> {
         self.put(
             &format!("api/platform/orgs/{org_id}/apps/{app_id}/billing/settings"),
