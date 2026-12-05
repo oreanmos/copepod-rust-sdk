@@ -41,6 +41,24 @@ pub struct App {
     pub settings: serde_json::Value,
     pub created: DateTime<Utc>,
     pub updated: DateTime<Utc>,
+    /// The app's three origin sets as the server computes them; `None` from servers that
+    /// omit them. S4 stub: not read from the wire yet.
+    #[serde(skip)]
+    pub effective_origins: Option<EffectiveOrigins>,
+}
+
+/// The origins an app trusts, as three sorted sets (read-only on the server).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectiveOrigins {
+    /// Origins the browser firewall lets through.
+    #[serde(default)]
+    pub firewall: Vec<String>,
+    /// Origins a payment `redirect_url` may point to.
+    #[serde(default)]
+    pub redirect: Vec<String>,
+    /// Origins an `auth_link_base` may be on.
+    #[serde(default)]
+    pub link_base: Vec<String>,
 }
 
 impl App {

@@ -224,6 +224,15 @@ pub struct AppBillingSettings {
     pub trial_requires_payment_method: bool,
     #[serde(default)]
     pub trial_plan_slug: Option<String>,
+    /// Name shown on payment descriptions. S4 stub: not on the wire yet.
+    #[serde(skip)]
+    pub statement_name: Option<String>,
+    /// Page the buyer returns to after sign-up checkout. S4 stub.
+    #[serde(skip)]
+    pub signup_return_url: Option<String>,
+    /// Mollie profile the app sells under. S4 stub.
+    #[serde(skip)]
+    pub mollie_profile_id: Option<String>,
 }
 
 fn default_true() -> bool {

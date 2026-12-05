@@ -226,6 +226,19 @@ pub const MEDIA_PROCESSING_FAILED_CODE: &str = "media_processing_failed";
 /// 503 on an upload: image processing is saturated. The only media code worth retrying.
 pub const MEDIA_BUSY_CODE: &str = "media_busy";
 
+/// 403: the request carries an `Origin` the app does not allow. S4 stub value.
+pub const ORIGIN_NOT_ALLOWED_CODE: &str = "";
+/// 422: a payment needs a return page and none was sent or configured. S4 stub value.
+pub const REDIRECT_URL_REQUIRED_CODE: &str = "";
+/// 422: billing settings `statement_name` refused. S4 stub value.
+pub const STATEMENT_NAME_INVALID_CODE: &str = "";
+/// 422: billing settings `signup_return_url` refused. S4 stub value.
+pub const SIGNUP_RETURN_URL_INVALID_CODE: &str = "";
+/// 422: billing settings `mollie_profile_id` unknown or blocked at Mollie. S4 stub value.
+pub const MOLLIE_PROFILE_INVALID_CODE: &str = "";
+/// 422: `mollie_profile_id` needs an organisation access token. S4 stub value.
+pub const MOLLIE_PROFILE_NEEDS_ORG_TOKEN_CODE: &str = "";
+
 fn is_media_code(code: &str) -> bool {
     matches!(
         code,
@@ -336,6 +349,16 @@ impl CopepodError {
             } if is_media_code(code) => Some(code.as_str()),
             _ => None,
         }
+    }
+
+    /// S4 stub: will be `Some(code)` for the six app-identity codes.
+    pub fn app_identity_code(&self) -> Option<&str> {
+        None
+    }
+
+    /// S4 stub: will be true for 403 `origin_not_allowed`.
+    pub fn is_origin_not_allowed(&self) -> bool {
+        false
     }
 
     /// 503 `media_busy`: safe for the caller to retry the upload later.
