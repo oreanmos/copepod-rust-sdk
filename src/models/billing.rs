@@ -224,14 +224,17 @@ pub struct AppBillingSettings {
     pub trial_requires_payment_method: bool,
     #[serde(default)]
     pub trial_plan_slug: Option<String>,
-    /// Name shown on payment descriptions. S4 stub: not on the wire yet.
-    #[serde(skip)]
+    /// Name shown on payment descriptions. `None` is omitted from a PUT, so the server keeps
+    /// the stored value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub statement_name: Option<String>,
-    /// Page the buyer returns to after sign-up checkout. S4 stub.
-    #[serde(skip)]
+    /// Page the buyer returns to after sign-up checkout. `None` is omitted from a PUT, so the
+    /// server keeps the stored value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signup_return_url: Option<String>,
-    /// Mollie profile the app sells under. S4 stub.
-    #[serde(skip)]
+    /// Mollie profile the app sells under. `None` is omitted from a PUT, so the server keeps
+    /// the stored value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mollie_profile_id: Option<String>,
 }
 

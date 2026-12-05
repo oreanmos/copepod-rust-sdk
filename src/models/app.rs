@@ -42,8 +42,8 @@ pub struct App {
     pub created: DateTime<Utc>,
     pub updated: DateTime<Utc>,
     /// The app's three origin sets as the server computes them; `None` from servers that
-    /// omit them. S4 stub: not read from the wire yet.
-    #[serde(skip)]
+    /// omit the key. Read-only.
+    #[serde(default)]
     pub effective_origins: Option<EffectiveOrigins>,
 }
 
