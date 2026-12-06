@@ -226,6 +226,19 @@ pub const MEDIA_PROCESSING_FAILED_CODE: &str = "media_processing_failed";
 /// 503 on an upload: image processing is saturated. The only media code worth retrying.
 pub const MEDIA_BUSY_CODE: &str = "media_busy";
 
+/// 403: the request carries an `Origin` the app does not allow.
+pub const ORIGIN_NOT_ALLOWED_CODE: &str = "origin_not_allowed";
+/// 422: a payment needs a return page and none was sent or configured.
+pub const REDIRECT_URL_REQUIRED_CODE: &str = "redirect_url_required";
+/// 422: `statement_name` refused (billing settings PUT or app settings PATCH).
+pub const STATEMENT_NAME_INVALID_CODE: &str = "statement_name_invalid";
+/// 422: `signup_return_url` refused (billing settings PUT or app settings PATCH).
+pub const SIGNUP_RETURN_URL_INVALID_CODE: &str = "signup_return_url_invalid";
+/// 422: billing settings `mollie_profile_id` unknown or blocked at Mollie.
+pub const MOLLIE_PROFILE_INVALID_CODE: &str = "mollie_profile_invalid";
+/// 422: `mollie_profile_id` needs an organisation access token.
+pub const MOLLIE_PROFILE_NEEDS_ORG_TOKEN_CODE: &str = "mollie_profile_needs_org_token";
+
 fn is_media_code(code: &str) -> bool {
     matches!(
         code,
@@ -336,6 +349,43 @@ impl CopepodError {
             } if is_media_code(code) => Some(code.as_str()),
             _ => None,
         }
+    }
+
+    /// `Some(code)` when the error is `Api` (or `ApiWithDetails`) carrying one of the six
+    /// app-identity codes at its status: 403 `origin_not_allowed`, or 422 `redirect_url_required`,
+    /// `statement_name_invalid`, `signup_return_url_invalid`, `mollie_profile_invalid` or
+    /// `mollie_profile_needs_org_token`. Any other code, status or variant gives `None`.
+    pub fn app_identity_code(&self) -> Option<&str> {
+        let (status, code) = match self {
+            Self::Api {
+                status,
+                code: Some(code),
+                ..
+            }
+            | Self::ApiWithDetails {
+                status,
+                code: Some(code),
+                ..
+            } => (*status, code.as_str()),
+            _ => return None,
+        };
+        match (status, code) {
+            (403, ORIGIN_NOT_ALLOWED_CODE)
+            | (
+                422,
+                REDIRECT_URL_REQUIRED_CODE
+                | STATEMENT_NAME_INVALID_CODE
+                | SIGNUP_RETURN_URL_INVALID_CODE
+                | MOLLIE_PROFILE_INVALID_CODE
+                | MOLLIE_PROFILE_NEEDS_ORG_TOKEN_CODE,
+            ) => Some(code),
+            _ => None,
+        }
+    }
+
+    /// 403 `origin_not_allowed`: the request's `Origin` is not one the app allows.
+    pub fn is_origin_not_allowed(&self) -> bool {
+        self.app_identity_code() == Some(ORIGIN_NOT_ALLOWED_CODE)
     }
 
     /// 503 `media_busy`: safe for the caller to retry the upload later.

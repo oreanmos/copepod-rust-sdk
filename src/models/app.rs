@@ -41,6 +41,32 @@ pub struct App {
     pub settings: serde_json::Value,
     pub created: DateTime<Utc>,
     pub updated: DateTime<Utc>,
+    /// The app's three origin sets as the server computes them. Read-only.
+    ///
+    /// Sent by `get_app` and `update_allowed_origins`; `None` from every other app response
+    /// (`list_apps`, `create_app`, `update_app`, ...) and from servers without this field.
+    #[serde(default)]
+    pub effective_origins: Option<EffectiveOrigins>,
+}
+
+/// The origins an app trusts, as three sorted sets (read-only on the server). The server
+/// decides what each set allows; the SDK has no `allows()` check.
+#[non_exhaustive]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectiveOrigins {
+    /// Origins the browser firewall lets through, as the server lists them.
+    ///
+    /// When the app's explicit `allowed_origins` is empty the firewall is off and every origin
+    /// passes, even though this set still lists the admin and bound origins. Bearer platform
+    /// tokens and requests without an `Origin` header skip the check. The server decides.
+    #[serde(default)]
+    pub firewall: Vec<String>,
+    /// Origins a payment `redirect_url` may point to. An empty set refuses every redirect.
+    #[serde(default)]
+    pub redirect: Vec<String>,
+    /// Origins an `auth_link_base` may be on.
+    #[serde(default)]
+    pub link_base: Vec<String>,
 }
 
 impl App {
