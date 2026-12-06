@@ -45,6 +45,13 @@ Servers before copepod 397b1889 have no storage pack routes (404).
 
 ## Credit packs (`me/credits/packs*`, `me/credits/purchases*`)
 
-`list_packs`, `purchase_credit_pack` (Idempotency-Key, `redirect_url`),
+`list_packs`, `purchase_credit_pack` (Idempotency-Key, `redirect_url`, optional
+`billing_country`),
 `list_credit_purchases`, `get_credit_purchase`. Credits are added by the server's
 payment webhook: poll the purchase until it is `paid`.
+
+Apps with `allowed_billing_countries` (copepod 5282ce97 and later) check the
+buyer's country before any purchase is stored: send `billing_country` (ISO
+3166-1 alpha-2). Without it the server uses the country on the user's latest
+billing evidence. A missing or unlisted country is 422
+`billing_country_not_supported`. Older servers ignore the field.
