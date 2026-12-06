@@ -166,6 +166,11 @@ pub struct MeBillingSummary {
     pub payment_method: Option<MePaymentMethod>,
     pub pending_plan_change: Option<MePendingPlanChange>,
     pub past_due: Option<MePastDue>,
+    /// Whether the user has any `trial_history` row in this app (any plan): the
+    /// free trial is already used. Defaults to `false` against servers older
+    /// than this field.
+    #[serde(default)]
+    pub trial_used: bool,
 }
 
 /// One receipt in the caller's list. Amounts use the `_cents` convention.
