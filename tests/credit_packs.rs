@@ -24,6 +24,7 @@ fn purchase_json(status: &str) -> serde_json::Value {
 fn req() -> CreditPackPurchaseRequest {
     CreditPackPurchaseRequest {
         redirect_url: " https://app.example/back ".into(),
+        billing_country: Some(" GB ".into()),
     }
 }
 
@@ -57,7 +58,7 @@ async fn purchase_sends_key_trimmed_body_and_decodes() {
         .and(header("authorization", "Bearer user-bearer"))
         .and(header("idempotency-key", "k-1"))
         .and(body_json(
-            json!({"redirect_url": "https://app.example/back"}),
+            json!({"redirect_url": "https://app.example/back", "billing_country": "GB"}),
         ))
         .respond_with(ResponseTemplate::new(200).set_body_json(purchase_json("pending")))
         .expect(1)
@@ -74,9 +75,34 @@ async fn purchase_sends_key_trimmed_body_and_decodes() {
 }
 
 #[tokio::test]
+async fn purchase_omits_a_missing_or_blank_billing_country() {
+    for country in [None, Some("  ".to_string())] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path(format!("{ME}/packs/credits_300/purchase")))
+            .and(body_json(
+                json!({"redirect_url": "https://app.example/back"}),
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_json(purchase_json("pending")))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let body = CreditPackPurchaseRequest {
+            billing_country: country,
+            ..req()
+        };
+        client(&server)
+            .purchase_credit_pack("org", "app", "users", "credits_300", "k-1", &body)
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
 async fn purchase_error_codes_map() {
     for (status, code) in [
         (422, "redirect_url_not_allowed"),
+        (422, "billing_country_not_supported"),
         (404, "pack_unavailable"),
         (409, "idempotency_key_reused"),
     ] {
@@ -105,6 +131,7 @@ async fn purchase_validates_before_any_request() {
     let c = client(&server);
     let blank = CreditPackPurchaseRequest {
         redirect_url: "  ".into(),
+        billing_country: None,
     };
     for r in [
         c.purchase_credit_pack("org", "app", "users", "credits_300", "", &req())

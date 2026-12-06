@@ -55,8 +55,11 @@ impl CopepodClient {
     /// (1-160 ASCII letters, digits, `.:_-`): a retry with the same key returns
     /// the same purchase and link. Errors: 404 `pack_unavailable`, 409
     /// `idempotency_key_reused` (same key, another pack), 422
-    /// `redirect_url_not_allowed`, 503 while the server upgrades. Invalid
-    /// arguments fail before any request.
+    /// `redirect_url_not_allowed`, 422 `billing_country_not_supported` (the
+    /// app restricts billing countries and `billing_country`, or the country
+    /// on file when it is omitted, is missing or not allowed; no purchase is
+    /// created), 503 while the server upgrades. A blank `billing_country` is
+    /// omitted. Invalid arguments fail before any request.
     pub async fn purchase_credit_pack(
         &self,
         org_id: &str,
@@ -70,6 +73,12 @@ impl CopepodClient {
         validate_idempotency_key(idempotency_key)?;
         let body = CreditPackPurchaseRequest {
             redirect_url: body.redirect_url.trim().to_string(),
+            billing_country: body
+                .billing_country
+                .as_deref()
+                .map(str::trim)
+                .filter(|country| !country.is_empty())
+                .map(str::to_string),
         };
         if body.redirect_url.is_empty() {
             return Err(CopepodError::InvalidArgument(

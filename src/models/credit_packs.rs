@@ -23,6 +23,12 @@ pub struct CreditPackCatalog {
 pub struct CreditPackPurchaseRequest {
     /// Where the provider sends the buyer afterwards (HTTPS, allowed by the app).
     pub redirect_url: String,
+    /// The buyer's billing country (ISO 3166-1 alpha-2). Required by apps that
+    /// restrict `allowed_billing_countries`; without it the server falls back
+    /// to the country on the user's latest billing evidence. Omitted when
+    /// `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_country: Option<String>,
 }
 
 /// A pack purchase, from `POST .../purchase` and `GET me/credits/purchases*`.
