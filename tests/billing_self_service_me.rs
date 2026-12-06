@@ -78,6 +78,34 @@ async fn me_billing_summary_parses_none_state() {
         .unwrap();
     assert_eq!(s.status, "none");
     assert!(s.plan_slug.is_none() && s.past_due.is_none());
+    // The response predates the field: an older server reads as "not used".
+    assert!(!s.trial_used);
+}
+
+#[tokio::test]
+async fn me_billing_summary_parses_trial_used() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(ME))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "status": "none", "plan_slug": null, "plan_name": null,
+            "billing_interval": null, "currency": null, "trial_ends_at": null,
+            "current_period_start": null, "current_period_end": null,
+            "cancel_at_period_end": false, "access_ends_at": null,
+            "next_charge": null, "payment_method": null,
+            "pending_plan_change": null, "past_due": null,
+            "trial_used": true
+        })))
+        .mount(&server)
+        .await;
+    let s = client(&server)
+        .me_billing_summary("org", "app", "users")
+        .await
+        .unwrap();
+    assert!(
+        s.trial_used,
+        "a trial_history row means the free trial is used"
+    );
 }
 
 fn receipt_json() -> Value {

@@ -53,7 +53,9 @@ is a 401.
 `active`, `past_due`, `cancelled`, `expired`) plus plan, period, cancel-at-period-end,
 pending plan change and, when past due, `past_due` (amount, grace end,
 `recovery_checkout_open`). `next_charge` is null unless a Mollie subscription
-exists. `MePaymentMethod.method` is Mollie's value or `None`.
+exists. `MePaymentMethod.method` is Mollie's value or `None`. `trial_used` is
+true when the user has any trial-history row in the app — the free trial is
+already used (defaults to `false` against servers older than the field).
 
 ### Receipts
 
