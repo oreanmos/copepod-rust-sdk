@@ -47,6 +47,7 @@ pub mod owner_audience;
 pub mod plan_features;
 pub mod plans;
 pub mod platform_auth;
+pub mod products;
 pub mod queues;
 pub mod records;
 pub mod roles;

@@ -1,5 +1,8 @@
 use thiserror::Error;
 
+mod products;
+pub use products::*;
+
 /// Stable Copepod error code returned while no Raft leader can serve a request.
 pub const RAFT_LEADER_UNAVAILABLE_CODE: &str = "raft_leader_unavailable";
 

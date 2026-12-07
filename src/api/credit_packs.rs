@@ -28,8 +28,17 @@ pub(super) fn validate_idempotency_key(key: &str) -> Result<()> {
     Ok(())
 }
 
+/// Refuse a value that is not one path segment: empty, `.` or `..`, or holding `/ ? #`, a
+/// backslash (the URL parser reads it as `/`), `%` (percent-encoded dots and slashes), whitespace
+/// or a control character. Without this an id like `..\..\b` would reach another route.
 pub(super) fn validate_segment(name: &str, value: &str) -> Result<()> {
-    if value.trim().is_empty() || value.contains(['/', '?', '#']) {
+    if value.is_empty()
+        || value == "."
+        || value == ".."
+        || value.chars().any(|c| {
+            c.is_whitespace() || c.is_control() || matches!(c, '/' | '?' | '#' | '\\' | '%')
+        })
+    {
         return Err(CopepodError::InvalidArgument(format!(
             "{name} must be a non-empty id"
         )));
