@@ -7,7 +7,7 @@
 use reqwest::Method;
 
 use super::credit_packs::validate_idempotency_key;
-use super::spaces::validate_id;
+use super::path::validate_segment_no_space;
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
@@ -17,6 +17,7 @@ use crate::models::{StoragePackCatalog, StoragePackSubscribeRequest, StoragePack
 pub const STORAGE_PACK_MAX_QUANTITY: i64 = 100;
 
 fn base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    validate_segment_no_space("collection", collection)?;
     Ok(route!(
         "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/storage-packs",
         org_id,
@@ -58,7 +59,7 @@ impl CopepodClient {
         quantity: i64,
         idempotency_key: &str,
     ) -> Result<StoragePackSubscription> {
-        validate_id("pack_id", pack_id)?;
+        validate_segment_no_space("pack_id", pack_id)?;
         validate_idempotency_key(idempotency_key)?;
         if !(1..=STORAGE_PACK_MAX_QUANTITY).contains(&quantity) {
             return Err(CopepodError::InvalidArgument(format!(
@@ -92,7 +93,7 @@ impl CopepodClient {
         collection: &str,
         subscription_id: &str,
     ) -> Result<StoragePackSubscription> {
-        validate_id("subscription_id", subscription_id)?;
+        validate_segment_no_space("subscription_id", subscription_id)?;
         let response = self
             .auth_request(
                 Method::DELETE,

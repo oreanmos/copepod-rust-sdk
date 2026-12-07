@@ -26,9 +26,11 @@ use crate::error::{CopepodError, Result};
 /// Refuse a value that is not one plain path segment: empty, `.` or `..`, or holding `/`, `\`
 /// (the URL parser reads it as `/`), `?`, `#`, `%` (percent-encoded dots and slashes) or a control
 /// character. Whitespace inside a value and non-ASCII are allowed (the URL parser percent-encodes
-/// them); a blank value is refused.
+/// them); a blank value and leading or trailing whitespace are refused (`Url::join` trims trailing
+/// spaces, so `.. ` would become a dot segment).
 pub(crate) fn validate_segment(name: &str, value: &str) -> Result<()> {
     if value.trim().is_empty()
+        || value != value.trim()
         || value == "."
         || value == ".."
         || value
@@ -37,6 +39,18 @@ pub(crate) fn validate_segment(name: &str, value: &str) -> Result<()> {
     {
         return Err(CopepodError::InvalidArgument(format!(
             "{name} must be a non-empty single path segment: not `.` or `..`, with no `/`, `\\`, `?`, `#`, `%` or control character"
+        )));
+    }
+    Ok(())
+}
+
+/// [`validate_segment`] plus no whitespace anywhere: the rule of the products, credit-pack and
+/// storage-pack routes (server-generated ids and the auth collection). Non-ASCII is allowed.
+pub(crate) fn validate_segment_no_space(name: &str, value: &str) -> Result<()> {
+    validate_segment(name, value)?;
+    if value.chars().any(char::is_whitespace) {
+        return Err(CopepodError::InvalidArgument(format!(
+            "{name} must not contain whitespace"
         )));
     }
     Ok(())
