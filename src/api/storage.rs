@@ -1,5 +1,6 @@
 use reqwest::Method;
 
+use crate::api::path::route;
 use crate::api::spaces::validate_id;
 use crate::client::CopepodClient;
 use crate::error::Result;
@@ -22,7 +23,12 @@ impl CopepodClient {
         validate_id("org_id", org_id)?;
         validate_id("app_id", app_id)?;
         validate_id("collection", collection)?;
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/storage");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/storage",
+            org_id,
+            app_id,
+            collection
+        );
         let resp = self.auth_request(Method::GET, &path).await?.send().await?;
         Self::handle_response_pub(resp).await
     }

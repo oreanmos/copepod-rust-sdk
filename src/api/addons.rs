@@ -1,5 +1,6 @@
 //! SDK client methods for the plan-addon framework.
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -19,7 +20,11 @@ impl CopepodClient {
         app_id: &str,
         plan_id: Option<&str>,
     ) -> Result<ItemsResponse<AddonCatalogEntry>> {
-        let mut path = format!("api/platform/orgs/{org_id}/apps/{app_id}/addons");
+        let mut path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/addons",
+            org_id,
+            app_id
+        );
         if let Some(pid) = plan_id {
             path.push_str(&format!("?plan_id={pid}"));
         }
@@ -35,7 +40,11 @@ impl CopepodClient {
         patch: &FeatureDefinitionPatch,
     ) -> Result<FeatureDefinition> {
         self.patch(
-            &format!("api/platform/orgs/{org_id}/apps/{app_id}/features/{key}"),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/features/{key}",
+                org_id,
+                app_id
+            ),
             patch,
         )
         .await
@@ -44,7 +53,7 @@ impl CopepodClient {
     // ---- plan inclusion matrix ----
 
     pub async fn list_plan_addons(&self, plan_id: &str) -> Result<ItemsResponse<PlanAddon>> {
-        self.get(&format!("api/platform/plans/{plan_id}/addons"))
+        self.get(&route!("api/platform/plans/{plan_id}/addons", plan_id))
             .await
     }
 
@@ -54,7 +63,7 @@ impl CopepodClient {
         items: &[PlanAddonInput],
     ) -> Result<ItemsResponse<PlanAddon>> {
         self.put(
-            &format!("api/platform/plans/{plan_id}/addons"),
+            &route!("api/platform/plans/{plan_id}/addons", plan_id),
             &json!({ "items": items }),
         )
         .await
@@ -67,8 +76,10 @@ impl CopepodClient {
         org_id: &str,
         app_id: &str,
     ) -> Result<ItemsResponse<SubscriptionAddon>> {
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons"
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -80,7 +91,11 @@ impl CopepodClient {
         feature_key: &str,
     ) -> Result<SubscriptionAddon> {
         self.post(
-            &format!("api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons"),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons",
+                org_id,
+                app_id
+            ),
             &SubscriptionAddonInput {
                 feature_key: feature_key.to_string(),
             },
@@ -94,8 +109,10 @@ impl CopepodClient {
         app_id: &str,
         feature_key: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons/{feature_key}"
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons/{feature_key}",
+            org_id,
+            app_id
         ))
         .await
     }

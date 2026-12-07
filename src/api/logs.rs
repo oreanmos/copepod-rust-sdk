@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{ActionLog, ListResult, LogStats};
@@ -12,7 +13,7 @@ impl CopepodClient {
 
     /// Get a single log entry by ID.
     pub async fn get_log(&self, id: &str) -> Result<ActionLog> {
-        self.get(&format!("api/platform/logs/{}", id)).await
+        self.get(&route!("api/platform/logs/{id}", id)).await
     }
 
     /// Get aggregated log statistics.

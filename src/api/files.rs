@@ -3,6 +3,7 @@ use reqwest::header::AUTHORIZATION;
 use reqwest::Method;
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::api::spaces::validate_id;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
@@ -33,8 +34,12 @@ fn upload_path(
             seg.push_str(&format!("%{b:02X}"));
         }
     }
-    Ok(format!(
-        "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{seg}"
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{seg}",
+        org_id,
+        app_id,
+        collection,
+        record_id
     ))
 }
 
@@ -109,9 +114,12 @@ impl CopepodClient {
         record_id: &str,
         filename: &str,
     ) -> Result<Bytes> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/files/{}/{}/{}",
-            org_id, app_id, collection, record_id, filename
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{filename}",
+            org_id,
+            app_id,
+            collection,
+            record_id
         );
         let resp = self.auth_request(Method::GET, &path).await?.send().await?;
 
@@ -142,9 +150,12 @@ impl CopepodClient {
         filename: &str,
         transform: &ImageTransformRequest,
     ) -> Result<Bytes> {
-        let mut path = format!(
-            "api/platform/orgs/{}/apps/{}/files/{}/{}/{}",
-            org_id, app_id, collection, record_id, filename
+        let mut path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{filename}",
+            org_id,
+            app_id,
+            collection,
+            record_id
         );
         let query = transform.to_query_string();
         if !query.is_empty() {
@@ -179,9 +190,12 @@ impl CopepodClient {
         record_id: &str,
         filename: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/files/{}/{}/{}",
-            org_id, app_id, collection, record_id, filename
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{filename}",
+            org_id,
+            app_id,
+            collection,
+            record_id
         );
         self.delete(&path).await
     }

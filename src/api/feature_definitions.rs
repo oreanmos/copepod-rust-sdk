@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{FeatureDefinition, FeatureDefinitionCreate, ItemsResponse, ResolvedFeatures};
@@ -11,7 +12,11 @@ impl CopepodClient {
         body: &FeatureDefinitionCreate,
     ) -> Result<FeatureDefinition> {
         self.post(
-            &format!("api/platform/orgs/{}/apps/{}/features", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/features",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -23,9 +28,10 @@ impl CopepodClient {
         org_id: &str,
         app_id: &str,
     ) -> Result<ItemsResponse<FeatureDefinition>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/features",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/features",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -37,9 +43,10 @@ impl CopepodClient {
         app_id: &str,
         key: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/apps/{}/features/{}",
-            org_id, app_id, key
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/features/{key}",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -51,9 +58,11 @@ impl CopepodClient {
         app_id: &str,
         user_id: &str,
     ) -> Result<ResolvedFeatures> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/users/{}/features",
-            org_id, app_id, user_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}/features",
+            org_id,
+            app_id,
+            user_id
         ))
         .await
     }
@@ -66,9 +75,12 @@ impl CopepodClient {
         subject_type: &str,
         subject_id: &str,
     ) -> Result<ResolvedFeatures> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/features/resolve?subject_type={}&subject_id={}",
-            org_id, app_id, subject_type, subject_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/features/resolve?subject_type={subject_type}&subject_id={subject_id}",
+            org_id,
+            app_id,
+            subject_type,
+            subject_id
         ))
         .await
     }

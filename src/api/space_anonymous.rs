@@ -16,6 +16,7 @@
 use serde_json::Value;
 
 use super::spaces::{base, validate_id};
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{CommonsRecordsQuery, ListResult, PublicCommons, PublicFileUrl, Space};
@@ -68,8 +69,8 @@ fn validate_filter(filter: &str) -> Result<()> {
     Ok(())
 }
 
-fn commons_path(org_id: &str, app_id: &str, space_id: &str) -> String {
-    format!("{}/commons/{space_id}", base(org_id, app_id))
+fn commons_path(org_id: &str, app_id: &str, space_id: &str) -> Result<String> {
+    Ok(route!("{base}/commons/{space_id}", space_id; base = base(org_id, app_id)?))
 }
 
 impl CopepodClient {
@@ -91,7 +92,7 @@ impl CopepodClient {
     ) -> Result<Space> {
         validate_id("space_id", space_id)?;
         self.patch(
-            &format!("{}/spaces/{space_id}", base(org_id, app_id)),
+            &route!("{base}/spaces/{space_id}", space_id; base = base(org_id, app_id)?),
             &serde_json::json!({ "anonymous_read": on }),
         )
         .await
@@ -106,7 +107,7 @@ impl CopepodClient {
         space_id: &str,
     ) -> Result<PublicCommons> {
         validate_id("space_id", space_id)?;
-        self.get_public(&commons_path(org_id, app_id, space_id))
+        self.get_public(&commons_path(org_id, app_id, space_id)?)
             .await
     }
 
@@ -158,10 +159,7 @@ impl CopepodClient {
         if let Some(v) = query.per_page {
             params.push(("per_page", v.to_string()));
         }
-        let path = format!(
-            "{}/records/{collection}",
-            commons_path(org_id, app_id, space_id)
-        );
+        let path = route!("{base}/records/{collection}", collection; base = commons_path(org_id, app_id, space_id)?);
         self.get_public_with_query(&path, &params).await
     }
 
@@ -178,10 +176,7 @@ impl CopepodClient {
         validate_id("space_id", space_id)?;
         validate_id("collection", collection)?;
         validate_id("record_id", record_id)?;
-        self.get_public(&format!(
-            "{}/records/{collection}/{record_id}",
-            commons_path(org_id, app_id, space_id)
-        ))
+        self.get_public(&route!("{base}/records/{collection}/{record_id}", collection, record_id; base = commons_path(org_id, app_id, space_id)?))
         .await
     }
 
@@ -208,10 +203,7 @@ impl CopepodClient {
         validate_id("collection", collection)?;
         validate_id("record_id", record_id)?;
         validate_id("filename", filename)?;
-        self.get_public(&format!(
-            "{}/records/{collection}/{record_id}/files/{filename}",
-            commons_path(org_id, app_id, space_id)
-        ))
+        self.get_public(&route!("{base}/records/{collection}/{record_id}/files/{filename}", collection, record_id, filename; base = commons_path(org_id, app_id, space_id)?))
         .await
     }
 

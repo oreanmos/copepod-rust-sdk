@@ -2,6 +2,7 @@ use eventsource_stream::Eventsource;
 use futures_util::stream::{Stream, StreamExt, TryStreamExt};
 use reqwest::Method;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{RealtimeSubscriptionOptions, RecordEvent};
@@ -42,7 +43,11 @@ impl CopepodClient {
         space_id: Option<&str>,
         options: RealtimeSubscriptionOptions,
     ) -> Result<impl Stream<Item = Result<RecordEvent>> + Unpin> {
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/realtime");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/realtime",
+            org_id,
+            app_id
+        );
         let mut request = self.auth_request(Method::GET, &path).await?;
         if let Some(space_id) = space_id {
             request = request.query(&[("space_id", space_id)]);

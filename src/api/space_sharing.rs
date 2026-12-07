@@ -19,6 +19,7 @@ use reqwest::Method;
 use serde_json::Value;
 
 use super::spaces::{base, validate_id};
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -83,7 +84,7 @@ impl CopepodClient {
             validate_id("record_id", record_id)?;
         }
         self.post(
-            &format!("{}/spaces/{space_id}/share-links", base(org_id, app_id)),
+            &route!("{base}/spaces/{space_id}/share-links", space_id; base = base(org_id, app_id)?),
             body,
         )
         .await
@@ -99,10 +100,7 @@ impl CopepodClient {
     ) -> Result<Vec<SpaceShareLink>> {
         validate_id("space_id", space_id)?;
         let list: ItemsResponse<SpaceShareLink> = self
-            .get(&format!(
-                "{}/spaces/{space_id}/share-links",
-                base(org_id, app_id)
-            ))
+            .get(&route!("{base}/spaces/{space_id}/share-links", space_id; base = base(org_id, app_id)?))
             .await?;
         Ok(list.items)
     }
@@ -111,7 +109,7 @@ impl CopepodClient {
     /// answers 410 `link_revoked` from then on.
     pub async fn revoke_share_link(&self, org_id: &str, app_id: &str, link_id: &str) -> Result<()> {
         validate_id("link_id", link_id)?;
-        self.delete(&format!("{}/share-links/{link_id}", base(org_id, app_id)))
+        self.delete(&route!("{base}/share-links/{link_id}", link_id; base = base(org_id, app_id)?))
             .await
     }
 
@@ -131,7 +129,7 @@ impl CopepodClient {
         validate_id("link_id", link_id)?;
         validate_expiry(expires_at)?;
         self.post(
-            &format!("{}/share-links/{link_id}/rotate", base(org_id, app_id)),
+            &route!("{base}/share-links/{link_id}/rotate", link_id; base = base(org_id, app_id)?),
             &serde_json::json!({ "expires_at": expires_at }),
         )
         .await
@@ -169,10 +167,7 @@ impl CopepodClient {
         if let Some(v) = query.per_page {
             params.push(("per_page", v.to_string()));
         }
-        let path = format!(
-            "{}/shared/{token}/records/{collection}",
-            base(org_id, app_id)
-        );
+        let path = route!("{base}/shared/{token}/records/{collection}", token, collection; base = base(org_id, app_id)?);
         self.get_public_with_query(&path, &params).await
     }
 
@@ -190,10 +185,7 @@ impl CopepodClient {
         validate_token(token)?;
         validate_id("collection", collection)?;
         validate_id("record_id", record_id)?;
-        self.get_public(&format!(
-            "{}/shared/{token}/records/{collection}/{record_id}",
-            base(org_id, app_id)
-        ))
+        self.get_public(&route!("{base}/shared/{token}/records/{collection}/{record_id}", token, collection, record_id; base = base(org_id, app_id)?))
         .await
     }
 
@@ -206,7 +198,7 @@ impl CopepodClient {
         token: &str,
     ) -> Result<SharedLinkInfo> {
         validate_token(token)?;
-        self.get_public(&format!("{}/shared/{token}", base(org_id, app_id)))
+        self.get_public(&route!("{base}/shared/{token}", token; base = base(org_id, app_id)?))
             .await
     }
 
@@ -224,10 +216,7 @@ impl CopepodClient {
         validate_id("collection", collection)?;
         validate_id("record_id", record_id)?;
         let list: ItemsResponse<SharedComment> = self
-            .get_public(&format!(
-                "{}/shared/{token}/records/{collection}/{record_id}/comments",
-                base(org_id, app_id)
-            ))
+            .get_public(&route!("{base}/shared/{token}/records/{collection}/{record_id}/comments", token, collection, record_id; base = base(org_id, app_id)?))
             .await?;
         Ok(list.items)
     }
@@ -265,10 +254,7 @@ impl CopepodClient {
         if let Some(ip) = client_ip {
             payload["client_ip"] = Value::String(ip.to_string());
         }
-        let path = format!(
-            "{}/shared/{token}/records/{collection}/{record_id}/comments",
-            base(org_id, app_id)
-        );
+        let path = route!("{base}/shared/{token}/records/{collection}/{record_id}/comments", token, collection, record_id; base = base(org_id, app_id)?);
         let builder = if self.api_key.is_some() {
             self.api_key_request(Method::POST, &path)?
         } else {
@@ -315,7 +301,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::GET,
-                &format!("{}/spaces/{space_id}/comments", base(org_id, app_id)),
+                &route!("{base}/spaces/{space_id}/comments", space_id; base = base(org_id, app_id)?),
             )
             .await?
             .query(&params)
@@ -341,10 +327,7 @@ impl CopepodClient {
         validate_id("space_id", space_id)?;
         validate_id("comment_id", comment_id)?;
         self.post(
-            &format!(
-                "{}/spaces/{space_id}/comments/{comment_id}/decision",
-                base(org_id, app_id)
-            ),
+            &route!("{base}/spaces/{space_id}/comments/{comment_id}/decision", space_id, comment_id; base = base(org_id, app_id)?),
             &serde_json::json!({ "decision": decision }),
         )
         .await

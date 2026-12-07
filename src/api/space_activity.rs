@@ -3,6 +3,7 @@
 use reqwest::Method;
 
 use super::spaces::{base, validate_id};
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::SpaceActivityPage;
@@ -45,7 +46,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::GET,
-                &format!("{}/spaces/{space_id}/activity", base(org_id, app_id)),
+                &route!("{base}/spaces/{space_id}/activity", space_id; base = base(org_id, app_id)?),
             )
             .await?
             .query(&params)

@@ -8,6 +8,7 @@
 
 use reqwest::Method;
 
+use crate::api::path::route;
 use crate::api::spaces::validate_id;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
@@ -90,15 +91,22 @@ fn user_base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
     validate_id("org_id", org_id)?;
     validate_id("app_id", app_id)?;
     validate_id("collection", collection)?;
-    Ok(format!(
-        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai"
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai",
+        org_id,
+        app_id,
+        collection
     ))
 }
 
 fn key_base(org_id: &str, app_id: &str) -> Result<String> {
     validate_id("org_id", org_id)?;
     validate_id("app_id", app_id)?;
-    Ok(format!("api/platform/orgs/{org_id}/apps/{app_id}/ai"))
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/ai",
+        org_id,
+        app_id
+    ))
 }
 
 impl CopepodClient {

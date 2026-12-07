@@ -14,6 +14,7 @@ use std::net::IpAddr;
 use reqwest::Method;
 
 use super::email::looks_like_email_address;
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -106,6 +107,7 @@ fn validate_query(q: &SubscriberQuery) -> Result<()> {
 }
 
 fn validate_resource_id(label: &str, value: &str) -> Result<()> {
+    crate::api::path::validate_segment(label, value)?;
     let valid_length = (1..=MAX_RESOURCE_ID_BYTES).contains(&value.len());
     let path_safe = value
         .bytes()
@@ -126,16 +128,22 @@ fn validate_app_scope(org_id: &str, app_id: &str) -> Result<()> {
 fn owner_base(org_id: &str, app_id: &str, owner_user_id: &str) -> Result<String> {
     validate_app_scope(org_id, app_id)?;
     validate_resource_id("owner user ID", owner_user_id)?;
-    Ok(format!(
-        "api/platform/orgs/{org_id}/apps/{app_id}/owner-audiences/{owner_user_id}"
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/owner-audiences/{owner_user_id}",
+        org_id,
+        app_id,
+        owner_user_id
     ))
 }
 
 fn me_base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
     validate_app_scope(org_id, app_id)?;
     validate_resource_id("collection", collection)?;
-    Ok(format!(
-        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/audience"
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/audience",
+        org_id,
+        app_id,
+        collection
     ))
 }
 
@@ -231,10 +239,7 @@ impl CopepodClient {
     ) -> Result<OwnerAccepted> {
         validate_resource_id("issue ID", issue_id)?;
         check_email("test recipient", to)?;
-        let path = format!(
-            "{}/issues/{issue_id}/test",
-            owner_base(org_id, app_id, owner_user_id)?
-        );
+        let path = route!("{base}/issues/{issue_id}/test", issue_id; base = owner_base(org_id, app_id, owner_user_id)?);
         let response = self
             .api_key_request(Method::POST, &path)?
             .json(&TestIssueRequest { to: to.to_string() })
@@ -254,10 +259,7 @@ impl CopepodClient {
         issue_id: &str,
     ) -> Result<OwnerAccepted> {
         validate_resource_id("issue ID", issue_id)?;
-        let path = format!(
-            "{}/issues/{issue_id}/send",
-            owner_base(org_id, app_id, owner_user_id)?
-        );
+        let path = route!("{base}/issues/{issue_id}/send", issue_id; base = owner_base(org_id, app_id, owner_user_id)?);
         let response = self.api_key_request(Method::POST, &path)?.send().await?;
         Self::handle_response_pub(response).await
     }
@@ -325,7 +327,8 @@ impl CopepodClient {
         id: &str,
     ) -> Result<()> {
         validate_resource_id("subscriber ID", id)?;
-        let path = format!("{}/subscribers/{id}", me_base(org_id, app_id, collection)?);
+        let path =
+            route!("{base}/subscribers/{id}", id; base = me_base(org_id, app_id, collection)?);
         let response = self
             .auth_request(Method::DELETE, &path)
             .await?

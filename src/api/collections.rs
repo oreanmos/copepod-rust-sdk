@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{Collection, ListResult};
@@ -9,9 +10,10 @@ impl CopepodClient {
         org_id: &str,
         app_id: &str,
     ) -> Result<ListResult<Collection>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/collections",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/collections",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -23,9 +25,11 @@ impl CopepodClient {
         app_id: &str,
         collection_id: &str,
     ) -> Result<Collection> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/collections/{}",
-            org_id, app_id, collection_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/collections/{collection_id}",
+            org_id,
+            app_id,
+            collection_id
         ))
         .await
     }
@@ -38,7 +42,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Collection> {
         self.post(
-            &format!("api/platform/orgs/{}/apps/{}/collections", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/collections",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -53,9 +61,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Collection> {
         self.patch(
-            &format!(
-                "api/platform/orgs/{}/apps/{}/collections/{}",
-                org_id, app_id, collection_id
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/collections/{collection_id}",
+                org_id,
+                app_id,
+                collection_id
             ),
             body,
         )
@@ -69,9 +79,11 @@ impl CopepodClient {
         app_id: &str,
         collection_id: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/apps/{}/collections/{}",
-            org_id, app_id, collection_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/collections/{collection_id}",
+            org_id,
+            app_id,
+            collection_id
         ))
         .await
     }

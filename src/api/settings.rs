@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{RotateSecretsRequest, SecretRotationResponse, SecretRotationStatusResponse};
@@ -37,9 +38,10 @@ impl CopepodClient {
 
     /// Get the email sender configuration for an app.
     pub async fn get_email_sender(&self, org_id: &str, app_id: &str) -> Result<Value> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/email/sender",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/email/sender",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -52,7 +54,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Value> {
         self.put(
-            &format!("api/platform/orgs/{}/apps/{}/email/sender", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/email/sender",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -60,9 +66,10 @@ impl CopepodClient {
 
     /// Delete the email sender for an app.
     pub async fn delete_email_sender(&self, org_id: &str, app_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/apps/{}/email/sender",
-            org_id, app_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/email/sender",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -71,9 +78,10 @@ impl CopepodClient {
 
     /// List all email templates for an app.
     pub async fn list_email_templates(&self, org_id: &str, app_id: &str) -> Result<Value> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/email/templates",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/email/templates",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -85,9 +93,11 @@ impl CopepodClient {
         app_id: &str,
         purpose: &str,
     ) -> Result<Value> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/email/templates/{}",
-            org_id, app_id, purpose
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/email/templates/{purpose}",
+            org_id,
+            app_id,
+            purpose
         ))
         .await
     }
@@ -101,9 +111,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Value> {
         self.put(
-            &format!(
-                "api/platform/orgs/{}/apps/{}/email/templates/{}",
-                org_id, app_id, purpose
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/email/templates/{purpose}",
+                org_id,
+                app_id,
+                purpose
             ),
             body,
         )
@@ -117,9 +129,11 @@ impl CopepodClient {
         app_id: &str,
         purpose: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/apps/{}/email/templates/{}",
-            org_id, app_id, purpose
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/email/templates/{purpose}",
+            org_id,
+            app_id,
+            purpose
         ))
         .await
     }
@@ -132,7 +146,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Value> {
         self.post(
-            &format!("api/platform/orgs/{}/apps/{}/email/test", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/email/test",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await

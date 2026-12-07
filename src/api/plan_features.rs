@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{ItemsResponse, PlanFeatureMapping, PlanFeatureMappingInput};
@@ -10,7 +11,7 @@ impl CopepodClient {
         mappings: &[PlanFeatureMappingInput],
     ) -> Result<ItemsResponse<PlanFeatureMapping>> {
         self.put(
-            &format!("api/platform/plans/{}/features", plan_id),
+            &route!("api/platform/plans/{plan_id}/features", plan_id),
             &mappings,
         )
         .await
@@ -21,7 +22,7 @@ impl CopepodClient {
         &self,
         plan_id: &str,
     ) -> Result<ItemsResponse<PlanFeatureMapping>> {
-        self.get(&format!("api/platform/plans/{}/features", plan_id))
+        self.get(&route!("api/platform/plans/{plan_id}/features", plan_id))
             .await
     }
 }

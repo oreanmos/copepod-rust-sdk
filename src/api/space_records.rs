@@ -9,6 +9,7 @@ use reqwest::header::AUTHORIZATION;
 use reqwest::Method;
 use serde_json::Value;
 
+use super::path::route;
 use super::spaces::validate_id;
 use crate::client::{decode_error_body, CopepodClient};
 use crate::error::{CopepodError, Result};
@@ -17,12 +18,29 @@ use crate::models::{RealtimeSubscriptionOptions, RecordEvent, RecordUpdateOption
 /// Header naming the Space of a record or file call.
 pub const SPACE_ID_HEADER: &str = "X-Space-Id";
 
-fn records_path(org_id: &str, app_id: &str, collection: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}/records/{collection}")
+fn records_path(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/records/{collection}",
+        org_id,
+        app_id,
+        collection
+    ))
 }
 
-fn files_path(org_id: &str, app_id: &str, collection: &str, record_id: &str, name: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{name}")
+fn files_path(
+    org_id: &str,
+    app_id: &str,
+    collection: &str,
+    record_id: &str,
+    name: &str,
+) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{name}",
+        org_id,
+        app_id,
+        collection,
+        record_id
+    ))
 }
 
 impl CopepodClient {
@@ -37,7 +55,7 @@ impl CopepodClient {
     ) -> Result<Value> {
         validate_id("space_id", space_id)?;
         let resp = self
-            .auth_request(Method::POST, &records_path(org_id, app_id, collection))
+            .auth_request(Method::POST, &records_path(org_id, app_id, collection)?)
             .await?
             .header(SPACE_ID_HEADER, space_id)
             .json(body)
@@ -73,7 +91,7 @@ impl CopepodClient {
                 ));
             }
         }
-        let path = format!("{}/{record_id}", records_path(org_id, app_id, collection));
+        let path = route!("{base}/{record_id}", record_id; base = records_path(org_id, app_id, collection)?);
         let mut request = self.auth_request(Method::PATCH, &path).await?;
         if let Some(space_id) = &options.space_id {
             request = request.header(SPACE_ID_HEADER, space_id);
@@ -95,7 +113,7 @@ impl CopepodClient {
         record_id: &str,
     ) -> Result<()> {
         validate_id("space_id", space_id)?;
-        let path = format!("{}/{record_id}", records_path(org_id, app_id, collection));
+        let path = route!("{base}/{record_id}", record_id; base = records_path(org_id, app_id, collection)?);
         let resp = self
             .auth_request(Method::DELETE, &path)
             .await?
@@ -125,7 +143,7 @@ impl CopepodClient {
         content_type: &str,
     ) -> Result<Value> {
         validate_id("space_id", space_id)?;
-        let path = files_path(org_id, app_id, collection, record_id, filename);
+        let path = files_path(org_id, app_id, collection, record_id, filename)?;
         self.ensure_auth().await?;
         let mut builder = self
             .request(Method::POST, &path)
@@ -150,7 +168,7 @@ impl CopepodClient {
         filename: &str,
     ) -> Result<Bytes> {
         validate_id("space_id", space_id)?;
-        let path = files_path(org_id, app_id, collection, record_id, filename);
+        let path = files_path(org_id, app_id, collection, record_id, filename)?;
         let resp = self
             .auth_request(Method::GET, &path)
             .await?
@@ -175,7 +193,7 @@ impl CopepodClient {
         filename: &str,
     ) -> Result<()> {
         validate_id("space_id", space_id)?;
-        let path = files_path(org_id, app_id, collection, record_id, filename);
+        let path = files_path(org_id, app_id, collection, record_id, filename)?;
         let resp = self
             .auth_request(Method::DELETE, &path)
             .await?

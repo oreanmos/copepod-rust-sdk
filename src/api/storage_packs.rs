@@ -6,7 +6,9 @@
 
 use reqwest::Method;
 
-use super::credit_packs::{validate_idempotency_key, validate_segment};
+use super::credit_packs::validate_idempotency_key;
+use super::path::validate_segment;
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{StoragePackCatalog, StoragePackSubscribeRequest, StoragePackSubscription};
@@ -14,8 +16,13 @@ use crate::models::{StoragePackCatalog, StoragePackSubscribeRequest, StoragePack
 /// Largest quantity the server accepts in one subscribe.
 pub const STORAGE_PACK_MAX_QUANTITY: i64 = 100;
 
-fn base(org_id: &str, app_id: &str, collection: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/storage-packs")
+fn base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/storage-packs",
+        org_id,
+        app_id,
+        collection
+    ))
 }
 
 impl CopepodClient {
@@ -27,7 +34,7 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> Result<StoragePackCatalog> {
-        self.get(&base(org_id, app_id, collection)).await
+        self.get(&base(org_id, app_id, collection)?).await
     }
 
     /// Subscribe to `quantity` units of a pack
@@ -61,7 +68,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::POST,
-                &format!("{}/{pack_id}/subscribe", base(org_id, app_id, collection)),
+                &route!("{base}/{pack_id}/subscribe", pack_id; base = base(org_id, app_id, collection)?),
             )
             .await?
             .header("Idempotency-Key", idempotency_key)
@@ -89,7 +96,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::DELETE,
-                &format!("{}/{subscription_id}", base(org_id, app_id, collection)),
+                &route!("{base}/{subscription_id}", subscription_id; base = base(org_id, app_id, collection)?),
             )
             .await?
             .send()

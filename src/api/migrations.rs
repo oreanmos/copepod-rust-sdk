@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{AppMigration, MigrationInput, MigrationSyncRequest, MigrationSyncResponse};
@@ -7,9 +8,10 @@ use crate::models::{AppMigration, MigrationInput, MigrationSyncRequest, Migratio
 impl CopepodClient {
     /// List all registered migrations for an app.
     pub async fn list_migrations(&self, org_id: &str, app_id: &str) -> Result<Vec<AppMigration>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/migrations",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/migrations",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -26,9 +28,10 @@ impl CopepodClient {
             migrations: migrations.to_vec(),
         };
         self.post(
-            &format!(
-                "api/platform/orgs/{}/apps/{}/migrations/sync",
-                org_id, app_id
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/migrations/sync",
+                org_id,
+                app_id
             ),
             &req,
         )

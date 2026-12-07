@@ -6,6 +6,7 @@
 
 use reqwest::Method;
 
+use crate::api::path::route;
 use crate::api::spaces::validate_id;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
@@ -31,7 +32,7 @@ pub(crate) fn invalid<T>(message: impl Into<String>) -> Result<T> {
 pub(crate) fn app_base(org: &str, app: &str) -> Result<String> {
     validate_id("org_id", org)?;
     validate_id("app_id", app)?;
-    Ok(format!("api/platform/orgs/{org}/apps/{app}"))
+    Ok(route!("api/platform/orgs/{org}/apps/{app}", org, app))
 }
 
 /// `kind:id` with `kind` 1-40 of `a-z_` and `id` 1-160 of `A-Za-z0-9._:-` (as the server checks).
@@ -170,7 +171,7 @@ impl CopepodClient {
     ) -> Result<ModerateResponse> {
         validate_moderate(request)?;
         validate_id("collection", collection)?;
-        let path = format!("{}/auth/{collection}/me/ai/moderate", app_base(org, app)?);
+        let path = route!("{base}/auth/{collection}/me/ai/moderate", collection; base = app_base(org, app)?);
         let response = self
             .auth_request(Method::POST, &path)
             .await?
@@ -199,10 +200,7 @@ impl CopepodClient {
         if request.outcome == crate::models::ModerationOutcome::Unknown {
             return invalid("outcome must be approved or removed");
         }
-        let path = format!(
-            "{}/trust/decisions/{decision_id}/outcome",
-            app_base(org, app)?
-        );
+        let path = route!("{base}/trust/decisions/{decision_id}/outcome", decision_id; base = app_base(org, app)?);
         let response = self
             .api_key_request(Method::POST, &path)?
             .json(request)
@@ -302,7 +300,7 @@ impl CopepodClient {
         collection: &str,
     ) -> Result<MyRestrictions> {
         validate_id("collection", collection)?;
-        let path = format!("{}/auth/{collection}/me/restrictions", app_base(org, app)?);
+        let path = route!("{base}/auth/{collection}/me/restrictions", collection; base = app_base(org, app)?);
         self.get(&path).await
     }
 }

@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -34,7 +35,7 @@ impl CopepodClient {
         body: &PromoteRaftLearnerRequest,
     ) -> Result<RaftMembershipResponse> {
         self.post(
-            &format!("api/platform/cluster/raft/learners/{node_id}/promote"),
+            &route!("api/platform/cluster/raft/learners/{node_id}/promote"),
             body,
         )
         .await
@@ -51,7 +52,7 @@ impl CopepodClient {
         body: &RemoveRaftMemberRequest,
     ) -> Result<RaftMembershipResponse> {
         self.post(
-            &format!("api/platform/cluster/raft/members/{node_id}/remove"),
+            &route!("api/platform/cluster/raft/members/{node_id}/remove"),
             body,
         )
         .await
@@ -69,13 +70,13 @@ impl CopepodClient {
 
     /// Get a shard group by ID.
     pub async fn get_shard_group(&self, id: &str) -> Result<ShardGroup> {
-        self.get(&format!("api/platform/cluster/shard-groups/{}", id))
+        self.get(&route!("api/platform/cluster/shard-groups/{id}", id))
             .await
     }
 
     /// Delete a shard group.
     pub async fn delete_shard_group(&self, id: &str) -> Result<()> {
-        self.delete(&format!("api/platform/cluster/shard-groups/{}", id))
+        self.delete(&route!("api/platform/cluster/shard-groups/{id}", id))
             .await
     }
 
@@ -89,7 +90,7 @@ impl CopepodClient {
         body: &MoveShardRequest,
     ) -> Result<MoveShardResponse> {
         self.post(
-            &format!("api/platform/cluster/shards/{}/move", shard_id),
+            &route!("api/platform/cluster/shards/{shard_id}/move", shard_id),
             body,
         )
         .await
@@ -116,14 +117,14 @@ impl CopepodClient {
 
     /// Get a durable shard move job by ID.
     pub async fn get_shard_move(&self, move_id: &str) -> Result<ShardMoveJob> {
-        self.get(&format!("api/platform/cluster/moves/{move_id}"))
+        self.get(&route!("api/platform/cluster/moves/{move_id}", move_id))
             .await
     }
 
     /// Wake the coordinator for a non-terminal shard move.
     pub async fn resume_shard_move(&self, move_id: &str) -> Result<ShardMoveJob> {
         self.post(
-            &format!("api/platform/cluster/moves/{move_id}/resume"),
+            &route!("api/platform/cluster/moves/{move_id}/resume", move_id),
             &serde_json::json!({}),
         )
         .await
@@ -132,7 +133,7 @@ impl CopepodClient {
     /// Cancel a move before target installation starts.
     pub async fn cancel_shard_move(&self, move_id: &str) -> Result<ShardMoveJob> {
         self.post(
-            &format!("api/platform/cluster/moves/{move_id}/cancel"),
+            &route!("api/platform/cluster/moves/{move_id}/cancel", move_id),
             &serde_json::json!({}),
         )
         .await

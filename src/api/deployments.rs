@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -13,15 +14,16 @@ impl CopepodClient {
 
     /// List all deployments in an organization.
     pub async fn list_deployments(&self, org_id: &str) -> Result<Vec<Deployment>> {
-        self.get(&format!("api/platform/orgs/{}/deployments", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/deployments", org_id))
             .await
     }
 
     /// Get a deployment by ID.
     pub async fn get_deployment(&self, org_id: &str, deploy_id: &str) -> Result<Deployment> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -32,8 +34,11 @@ impl CopepodClient {
         org_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<Deployment> {
-        self.post(&format!("api/platform/orgs/{}/deployments", org_id), body)
-            .await
+        self.post(
+            &route!("api/platform/orgs/{org_id}/deployments", org_id),
+            body,
+        )
+        .await
     }
 
     /// Update a deployment.
@@ -44,7 +49,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Deployment> {
         self.patch(
-            &format!("api/platform/orgs/{}/deployments/{}", org_id, deploy_id),
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}",
+                org_id,
+                deploy_id
+            ),
             body,
         )
         .await
@@ -52,9 +61,10 @@ impl CopepodClient {
 
     /// Delete a deployment.
     pub async fn delete_deployment(&self, org_id: &str, deploy_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/deployments/{}",
-            org_id, deploy_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -69,9 +79,10 @@ impl CopepodClient {
     /// Trigger a deploy and return queue metadata.
     pub async fn deploy_queued(&self, org_id: &str, deploy_id: &str) -> Result<DeploymentQueueAck> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/deploy",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/deploy",
+                org_id,
+                deploy_id
             ),
             &serde_json::json!({ "mode": "force" }),
         )
@@ -99,9 +110,10 @@ impl CopepodClient {
             body["allow_outage"] = serde_json::Value::Bool(true);
         }
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/deploy",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/deploy",
+                org_id,
+                deploy_id
             ),
             &body,
         )
@@ -116,9 +128,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<DeploymentRelease> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/release",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/release",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -138,9 +151,10 @@ impl CopepodClient {
         deploy_id: &str,
     ) -> Result<DeploymentQueueAck> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/deploy",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/deploy",
+                org_id,
+                deploy_id
             ),
             &serde_json::json!({ "mode": "if_image_changed" }),
         )
@@ -161,9 +175,10 @@ impl CopepodClient {
         deploy_id: &str,
     ) -> Result<DeploymentQueueAck> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/stop",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/stop",
+                org_id,
+                deploy_id
             ),
             &serde_json::json!({}),
         )
@@ -184,9 +199,10 @@ impl CopepodClient {
         deploy_id: &str,
     ) -> Result<DeploymentQueueAck> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/start",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/start",
+                org_id,
+                deploy_id
             ),
             &serde_json::json!({}),
         )
@@ -201,9 +217,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<Vec<DeploymentEnvVar>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/env",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/env",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -216,7 +233,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Vec<DeploymentEnvVar>> {
         self.put(
-            &format!("api/platform/orgs/{}/deployments/{}/env", org_id, deploy_id),
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/env",
+                org_id,
+                deploy_id
+            ),
             body,
         )
         .await
@@ -229,9 +250,10 @@ impl CopepodClient {
         deploy_id: &str,
         key: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/deployments/{}/env/{}",
-            org_id, deploy_id, key
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/env/{key}",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -244,9 +266,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<Vec<DeploymentDomain>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/domains",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/domains",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -259,9 +282,10 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<DeploymentDomain> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/domains",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/domains",
+                org_id,
+                deploy_id
             ),
             body,
         )
@@ -275,9 +299,11 @@ impl CopepodClient {
         deploy_id: &str,
         domain_id: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/deployments/{}/domains/{}",
-            org_id, deploy_id, domain_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/domains/{domain_id}",
+            org_id,
+            deploy_id,
+            domain_id
         ))
         .await
     }
@@ -290,9 +316,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<Vec<DeploymentVolume>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/volumes",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/volumes",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -305,9 +332,10 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<DeploymentVolume> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/volumes",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/volumes",
+                org_id,
+                deploy_id
             ),
             body,
         )
@@ -321,9 +349,11 @@ impl CopepodClient {
         deploy_id: &str,
         volume_id: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/deployments/{}/volumes/{}",
-            org_id, deploy_id, volume_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/volumes/{volume_id}",
+            org_id,
+            deploy_id,
+            volume_id
         ))
         .await
     }
@@ -336,9 +366,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<Vec<DeploymentHistoryEntry>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/history",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/history",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -353,9 +384,10 @@ impl CopepodClient {
         tail: Option<u32>,
     ) -> Result<DeploymentLogs> {
         let tail = tail.unwrap_or(200);
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/logs?tail={}",
-            org_id, deploy_id, tail
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/logs?tail={tail}",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -366,9 +398,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<DeploymentMetrics> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/metrics",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/metrics",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -379,9 +412,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<DeploymentRuntimeStatus> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/status",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/status",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -395,9 +429,10 @@ impl CopepodClient {
         deploy_id: &str,
     ) -> Result<DeploymentWebhook> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/webhook",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/webhook",
+                org_id,
+                deploy_id
             ),
             &serde_json::json!({}),
         )
@@ -406,9 +441,10 @@ impl CopepodClient {
 
     /// Disable the webhook for a deployment.
     pub async fn delete_deployment_webhook(&self, org_id: &str, deploy_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/deployments/{}/webhook",
-            org_id, deploy_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/webhook",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -421,9 +457,10 @@ impl CopepodClient {
         org_id: &str,
         deploy_id: &str,
     ) -> Result<DeploymentGitSource> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/git",
-            org_id, deploy_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/git",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -436,7 +473,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<DeploymentGitSourceCreateResponse> {
         self.post(
-            &format!("api/platform/orgs/{}/deployments/{}/git", org_id, deploy_id),
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/git",
+                org_id,
+                deploy_id
+            ),
             body,
         )
         .await
@@ -450,7 +491,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<DeploymentGitSource> {
         self.patch(
-            &format!("api/platform/orgs/{}/deployments/{}/git", org_id, deploy_id),
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/git",
+                org_id,
+                deploy_id
+            ),
             body,
         )
         .await
@@ -458,9 +503,10 @@ impl CopepodClient {
 
     /// Delete git source configuration for a deployment.
     pub async fn delete_deployment_git_source(&self, org_id: &str, deploy_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/deployments/{}/git",
-            org_id, deploy_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/git",
+            org_id,
+            deploy_id
         ))
         .await
     }
@@ -474,9 +520,10 @@ impl CopepodClient {
         deploy_id: &str,
     ) -> Result<Vec<DeploymentBuildJob>> {
         let wrapper: DeploymentBuildList = self
-            .get(&format!(
-                "api/platform/orgs/{}/deployments/{}/builds",
-                org_id, deploy_id
+            .get(&route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/builds",
+                org_id,
+                deploy_id
             ))
             .await?;
         Ok(wrapper.items)
@@ -489,9 +536,11 @@ impl CopepodClient {
         deploy_id: &str,
         build_id: &str,
     ) -> Result<DeploymentBuildDetails> {
-        self.get(&format!(
-            "api/platform/orgs/{}/deployments/{}/builds/{}",
-            org_id, deploy_id, build_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/deployments/{deploy_id}/builds/{build_id}",
+            org_id,
+            deploy_id,
+            build_id
         ))
         .await
     }
@@ -503,9 +552,10 @@ impl CopepodClient {
         deploy_id: &str,
     ) -> Result<DeploymentBuildTriggerResponse> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/builds/trigger",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/builds/trigger",
+                org_id,
+                deploy_id
             ),
             &serde_json::json!({}),
         )
@@ -519,9 +569,10 @@ impl CopepodClient {
         deploy_id: &str,
     ) -> Result<SourceDetectionResult> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/deployments/{}/detect",
-                org_id, deploy_id
+            &route!(
+                "api/platform/orgs/{org_id}/deployments/{deploy_id}/detect",
+                org_id,
+                deploy_id
             ),
             &serde_json::json!({}),
         )

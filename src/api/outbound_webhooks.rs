@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -9,7 +10,7 @@ use crate::models::{
 impl CopepodClient {
     /// List outbound webhooks for an app.
     pub async fn list_webhooks(&self, app_id: &str) -> Result<ItemsResponse<OutboundWebhook>> {
-        self.get(&format!("api/platform/apps/{}/webhooks", app_id))
+        self.get(&route!("api/platform/apps/{app_id}/webhooks", app_id))
             .await
     }
 
@@ -19,7 +20,7 @@ impl CopepodClient {
         app_id: &str,
         body: &OutboundWebhookCreate,
     ) -> Result<OutboundWebhookCreated> {
-        self.post(&format!("api/platform/apps/{}/webhooks", app_id), body)
+        self.post(&route!("api/platform/apps/{app_id}/webhooks", app_id), body)
             .await
     }
 
@@ -31,7 +32,11 @@ impl CopepodClient {
         body: &OutboundWebhookUpdate,
     ) -> Result<OutboundWebhook> {
         self.patch(
-            &format!("api/platform/apps/{}/webhooks/{}", app_id, webhook_id),
+            &route!(
+                "api/platform/apps/{app_id}/webhooks/{webhook_id}",
+                app_id,
+                webhook_id
+            ),
             body,
         )
         .await
@@ -39,9 +44,10 @@ impl CopepodClient {
 
     /// Delete an outbound webhook.
     pub async fn delete_webhook(&self, app_id: &str, webhook_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/apps/{}/webhooks/{}",
-            app_id, webhook_id
+        self.delete(&route!(
+            "api/platform/apps/{app_id}/webhooks/{webhook_id}",
+            app_id,
+            webhook_id
         ))
         .await
     }
@@ -53,7 +59,11 @@ impl CopepodClient {
         webhook_id: &str,
     ) -> Result<OutboundWebhookTestResponse> {
         self.post(
-            &format!("api/platform/apps/{}/webhooks/{}/test", app_id, webhook_id),
+            &route!(
+                "api/platform/apps/{app_id}/webhooks/{webhook_id}/test",
+                app_id,
+                webhook_id
+            ),
             &serde_json::json!({}),
         )
         .await
@@ -65,9 +75,10 @@ impl CopepodClient {
         app_id: &str,
         webhook_id: &str,
     ) -> Result<ItemsResponse<WebhookDelivery>> {
-        self.get(&format!(
-            "api/platform/apps/{}/webhooks/{}/deliveries",
-            app_id, webhook_id
+        self.get(&route!(
+            "api/platform/apps/{app_id}/webhooks/{webhook_id}/deliveries",
+            app_id,
+            webhook_id
         ))
         .await
     }
@@ -77,8 +88,8 @@ impl CopepodClient {
         &self,
         app_id: &str,
     ) -> Result<ItemsResponse<EventSubscription>> {
-        self.get(&format!(
-            "api/platform/apps/{}/events/subscriptions",
+        self.get(&route!(
+            "api/platform/apps/{app_id}/events/subscriptions",
             app_id
         ))
         .await
@@ -91,7 +102,7 @@ impl CopepodClient {
         body: &EventSubscriptionCreate,
     ) -> Result<EventSubscription> {
         self.post(
-            &format!("api/platform/apps/{}/events/subscriptions", app_id),
+            &route!("api/platform/apps/{app_id}/events/subscriptions", app_id),
             body,
         )
         .await
@@ -99,9 +110,10 @@ impl CopepodClient {
 
     /// Delete an event subscription.
     pub async fn delete_event_subscription(&self, app_id: &str, sub_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/apps/{}/events/subscriptions/{}",
-            app_id, sub_id
+        self.delete(&route!(
+            "api/platform/apps/{app_id}/events/subscriptions/{sub_id}",
+            app_id,
+            sub_id
         ))
         .await
     }

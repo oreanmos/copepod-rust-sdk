@@ -5,6 +5,7 @@
 use reqwest::Method;
 
 use super::trust::{app_base, invalid, validate_note, validate_user_id};
+use crate::api::path::route;
 use crate::api::spaces::validate_id;
 use crate::client::CopepodClient;
 use crate::error::Result;
@@ -86,7 +87,8 @@ impl CopepodClient {
         if request.action == ReviewAction::Unknown {
             return invalid("action must be keep or remove");
         }
-        let path = format!("{}/trust/queue/{item_id}/resolve", app_base(org, app)?);
+        let path =
+            route!("{base}/trust/queue/{item_id}/resolve", item_id; base = app_base(org, app)?);
         let response = self
             .auth_request(Method::POST, &path)
             .await?
@@ -150,10 +152,7 @@ impl CopepodClient {
     ) -> Result<WrongDecisionResponse> {
         validate_id("decision_id", decision_id)?;
         validate_note(request.note.as_deref())?;
-        let path = format!(
-            "{}/trust/decisions/{decision_id}/wrong",
-            app_base(org, app)?
-        );
+        let path = route!("{base}/trust/decisions/{decision_id}/wrong", decision_id; base = app_base(org, app)?);
         let response = self
             .auth_request(Method::POST, &path)
             .await?
@@ -198,7 +197,7 @@ impl CopepodClient {
         user_id: &str,
     ) -> Result<AppUserTrust> {
         validate_user_id(user_id)?;
-        let path = format!("{}/app-users/{user_id}/trust", app_base(org, app)?);
+        let path = route!("{base}/app-users/{user_id}/trust", user_id; base = app_base(org, app)?);
         self.get(&path).await
     }
 
@@ -256,7 +255,8 @@ impl CopepodClient {
                 "reason must be at most {SUSPEND_REASON_MAX_CHARS} characters"
             ));
         }
-        let path = format!("{}/app-users/{user_id}/suspend", app_base(org, app)?);
+        let path =
+            route!("{base}/app-users/{user_id}/suspend", user_id; base = app_base(org, app)?);
         let response = self
             .auth_request(Method::POST, &path)
             .await?
@@ -277,7 +277,8 @@ impl CopepodClient {
         user_id: &str,
     ) -> Result<SuspensionState> {
         validate_user_id(user_id)?;
-        let path = format!("{}/app-users/{user_id}/unsuspend", app_base(org, app)?);
+        let path =
+            route!("{base}/app-users/{user_id}/unsuspend", user_id; base = app_base(org, app)?);
         let response = self.auth_request(Method::POST, &path).await?.send().await?;
         Self::handle_response_pub(response).await
     }

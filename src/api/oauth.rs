@@ -1,11 +1,15 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 
 impl CopepodClient {
     /// Get the OAuth authorization URL for a provider.
     pub async fn get_oauth_authorize_url(&self, provider: &str) -> Result<serde_json::Value> {
-        self.get(&format!("api/platform/auth/oauth/{}/authorize", provider))
-            .await
+        self.get(&route!(
+            "api/platform/auth/oauth/{provider}/authorize",
+            provider
+        ))
+        .await
     }
 
     /// Handle OAuth callback (exchange code for tokens).
@@ -15,9 +19,9 @@ impl CopepodClient {
         code: &str,
         state: &str,
     ) -> Result<crate::models::AuthResponse> {
-        let url = format!(
-            "api/platform/auth/oauth/{}/callback?code={}&state={}",
-            provider, code, state
+        let url = route!(
+            "api/platform/auth/oauth/{provider}/callback?code={code}&state={state}",
+            provider
         );
         self.get(&url).await
     }

@@ -3,6 +3,7 @@ use reqwest::header::AUTHORIZATION;
 use reqwest::Method;
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -74,13 +75,21 @@ impl CopepodClient {
         app_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<Ticket> {
-        let path = format!("api/platform/orgs/{}/apps/{}/tickets", org_id, app_id);
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets",
+            org_id,
+            app_id
+        );
         self.post(&path, body).await
     }
 
     /// List tickets in an app.
     pub async fn list_app_tickets(&self, org_id: &str, app_id: &str) -> Result<ListResult<Ticket>> {
-        let path = format!("api/platform/orgs/{}/apps/{}/tickets", org_id, app_id);
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets",
+            org_id,
+            app_id
+        );
         self.get(&path).await
     }
 
@@ -91,7 +100,11 @@ impl CopepodClient {
         app_id: &str,
         query: &TicketListQuery,
     ) -> Result<ListResult<Ticket>> {
-        let path = format!("api/platform/orgs/{}/apps/{}/tickets", org_id, app_id);
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets",
+            org_id,
+            app_id
+        );
         self.get_ticket_list_with_query(&path, query).await
     }
 
@@ -102,9 +115,11 @@ impl CopepodClient {
         app_id: &str,
         ticket_id: &str,
     ) -> Result<Ticket> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/tickets/{}",
-            org_id, app_id, ticket_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets/{ticket_id}",
+            org_id,
+            app_id,
+            ticket_id
         );
         self.get(&path).await
     }
@@ -116,9 +131,11 @@ impl CopepodClient {
         app_id: &str,
         ticket_id: &str,
     ) -> Result<Ticket> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/tickets/{}/close",
-            org_id, app_id, ticket_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets/{ticket_id}/close",
+            org_id,
+            app_id,
+            ticket_id
         );
         self.post(&path, &serde_json::json!({})).await
     }
@@ -130,9 +147,11 @@ impl CopepodClient {
         app_id: &str,
         ticket_id: &str,
     ) -> Result<Ticket> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/tickets/{}/reopen",
-            org_id, app_id, ticket_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets/{ticket_id}/reopen",
+            org_id,
+            app_id,
+            ticket_id
         );
         self.post(&path, &serde_json::json!({})).await
     }
@@ -147,9 +166,11 @@ impl CopepodClient {
         ticket_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<TicketComment> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/tickets/{}/comments",
-            org_id, app_id, ticket_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets/{ticket_id}/comments",
+            org_id,
+            app_id,
+            ticket_id
         );
         self.post(&path, body).await
     }
@@ -161,9 +182,11 @@ impl CopepodClient {
         app_id: &str,
         ticket_id: &str,
     ) -> Result<ItemsResponse<TicketComment>> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/tickets/{}/comments",
-            org_id, app_id, ticket_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets/{ticket_id}/comments",
+            org_id,
+            app_id,
+            ticket_id
         );
         self.get(&path).await
     }
@@ -180,9 +203,11 @@ impl CopepodClient {
         filename: &str,
         content_type: &str,
     ) -> Result<TicketAttachment> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/tickets/{}/attachments",
-            org_id, app_id, ticket_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/tickets/{ticket_id}/attachments",
+            org_id,
+            app_id,
+            ticket_id
         );
 
         let mut builder = self
@@ -209,10 +234,7 @@ impl CopepodClient {
         ticket_id: &str,
         attachment_id: &str,
     ) -> Result<Bytes> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/tickets/{}/attachments/{}",
-            org_id, app_id, ticket_id, attachment_id
-        );
+        let path = route!("api/platform/orgs/{org_id}/apps/{app_id}/tickets/{ticket_id}/attachments/{attachment_id}", org_id, app_id, ticket_id, attachment_id);
         let resp = self.auth_request(Method::GET, &path).await?.send().await?;
 
         if resp.status().is_success() {
@@ -250,7 +272,7 @@ impl CopepodClient {
 
     /// Get a ticket (admin).
     pub async fn get_ticket(&self, ticket_id: &str) -> Result<Ticket> {
-        self.get(&format!("api/platform/tickets/{}", ticket_id))
+        self.get(&route!("api/platform/tickets/{ticket_id}", ticket_id))
             .await
     }
 
@@ -260,7 +282,7 @@ impl CopepodClient {
         ticket_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<Ticket> {
-        self.patch(&format!("api/platform/tickets/{}", ticket_id), body)
+        self.patch(&route!("api/platform/tickets/{ticket_id}", ticket_id), body)
             .await
     }
 
@@ -274,8 +296,11 @@ impl CopepodClient {
         &self,
         ticket_id: &str,
     ) -> Result<ItemsResponse<TicketComment>> {
-        self.get(&format!("api/platform/tickets/{}/comments", ticket_id))
-            .await
+        self.get(&route!(
+            "api/platform/tickets/{ticket_id}/comments",
+            ticket_id
+        ))
+        .await
     }
 
     /// Add a comment to a ticket (admin).
@@ -285,7 +310,7 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<TicketComment> {
         self.post(
-            &format!("api/platform/tickets/{}/comments", ticket_id),
+            &route!("api/platform/tickets/{ticket_id}/comments", ticket_id),
             body,
         )
         .await
@@ -295,8 +320,11 @@ impl CopepodClient {
 
     /// List support tickets for an organization.
     pub async fn list_support_tickets(&self, org_id: &str) -> Result<ListResult<Ticket>> {
-        self.get(&format!("api/platform/orgs/{}/support/tickets", org_id))
-            .await
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/support/tickets",
+            org_id
+        ))
+        .await
     }
 
     /// Create a support ticket for an organization.
@@ -306,7 +334,7 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Ticket> {
         self.post(
-            &format!("api/platform/orgs/{}/support/tickets", org_id),
+            &route!("api/platform/orgs/{org_id}/support/tickets", org_id),
             body,
         )
         .await
@@ -314,9 +342,10 @@ impl CopepodClient {
 
     /// Get a support ticket by ID.
     pub async fn get_support_ticket(&self, org_id: &str, ticket_id: &str) -> Result<Ticket> {
-        self.get(&format!(
-            "api/platform/orgs/{}/support/tickets/{}",
-            org_id, ticket_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/support/tickets/{ticket_id}",
+            org_id,
+            ticket_id
         ))
         .await
     }
@@ -329,7 +358,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Ticket> {
         self.patch(
-            &format!("api/platform/orgs/{}/support/tickets/{}", org_id, ticket_id),
+            &route!(
+                "api/platform/orgs/{org_id}/support/tickets/{ticket_id}",
+                org_id,
+                ticket_id
+            ),
             body,
         )
         .await
@@ -343,9 +376,10 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<TicketComment> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/support/tickets/{}/comment",
-                org_id, ticket_id
+            &route!(
+                "api/platform/orgs/{org_id}/support/tickets/{ticket_id}/comment",
+                org_id,
+                ticket_id
             ),
             body,
         )
@@ -359,11 +393,13 @@ impl CopepodClient {
         ticket_id: &str,
         user_id: &str,
     ) -> Result<Value> {
+        crate::api::path::validate_segment("user_id", user_id)?;
         let body = serde_json::json!({ "user_id": user_id });
         self.post(
-            &format!(
-                "api/platform/orgs/{}/support/tickets/{}/assign",
-                org_id, ticket_id
+            &route!(
+                "api/platform/orgs/{org_id}/support/tickets/{ticket_id}/assign",
+                org_id,
+                ticket_id
             ),
             &body,
         )
@@ -373,9 +409,10 @@ impl CopepodClient {
     /// Close a support ticket.
     pub async fn close_support_ticket(&self, org_id: &str, ticket_id: &str) -> Result<Value> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/support/tickets/{}/close",
-                org_id, ticket_id
+            &route!(
+                "api/platform/orgs/{org_id}/support/tickets/{ticket_id}/close",
+                org_id,
+                ticket_id
             ),
             &serde_json::json!({}),
         )

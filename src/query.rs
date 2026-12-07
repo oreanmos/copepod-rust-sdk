@@ -1,13 +1,15 @@
 use serde_json::Value;
 
 use crate::client::CopepodClient;
-use crate::error::Result;
+use crate::error::{CopepodError, Result};
 use crate::models::ListResult;
 
 /// Fluent builder for querying records in a collection.
 pub struct RecordQueryBuilder<'a> {
     client: &'a CopepodClient,
     path: String,
+    /// Set when the ids that built `path` were refused; reported by `list`/`get_one`.
+    error: Option<CopepodError>,
     filter: Option<String>,
     sort: Option<String>,
     expand: Option<String>,
@@ -22,6 +24,7 @@ impl<'a> RecordQueryBuilder<'a> {
         Self {
             client,
             path,
+            error: None,
             filter: None,
             sort: None,
             expand: None,
@@ -30,6 +33,14 @@ impl<'a> RecordQueryBuilder<'a> {
             per_page: None,
             space_id: None,
         }
+    }
+
+    /// A builder whose ids were refused when it was created: `list` and `get_one` return
+    /// the error without sending anything.
+    pub(crate) fn invalid(client: &'a CopepodClient, error: CopepodError) -> Self {
+        let mut builder = Self::new(client, String::new());
+        builder.error = Some(error);
+        builder
     }
 
     /// Set the filter expression.
@@ -115,7 +126,10 @@ impl<'a> RecordQueryBuilder<'a> {
     }
 
     /// Execute the query and return a paginated list of records.
-    pub async fn list(self) -> Result<ListResult<Value>> {
+    pub async fn list(mut self) -> Result<ListResult<Value>> {
+        if let Some(error) = self.error.take() {
+            return Err(error);
+        }
         self.check_space()?;
         let query = self.build_query();
         let resp = self
@@ -131,8 +145,11 @@ impl<'a> RecordQueryBuilder<'a> {
     }
 
     /// Get a single record by ID.
-    pub async fn get_one(self, id: &str) -> Result<Value> {
-        let path = format!("{}/{}", self.path, id);
+    pub async fn get_one(mut self, id: &str) -> Result<Value> {
+        if let Some(error) = self.error.take() {
+            return Err(error);
+        }
+        let path = format!("{}/{}", self.path, crate::api::path::seg("record id", id)?);
         self.check_space()?;
         let query = self.build_query();
         let resp = self

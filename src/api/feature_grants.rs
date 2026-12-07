@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{FeatureGrant, FeatureGrantInput, ItemsResponse};
@@ -11,7 +12,11 @@ impl CopepodClient {
         body: &FeatureGrantInput,
     ) -> Result<FeatureGrant> {
         self.put(
-            &format!("api/platform/orgs/{}/apps/{}/grants", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/grants",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -25,9 +30,12 @@ impl CopepodClient {
         subject_type: &str,
         subject_id: &str,
     ) -> Result<ItemsResponse<FeatureGrant>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/grants?subject_type={}&subject_id={}",
-            org_id, app_id, subject_type, subject_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/grants?subject_type={subject_type}&subject_id={subject_id}",
+            org_id,
+            app_id,
+            subject_type,
+            subject_id
         ))
         .await
     }
@@ -39,9 +47,11 @@ impl CopepodClient {
         app_id: &str,
         grant_id: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/apps/{}/grants/{}",
-            org_id, app_id, grant_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/grants/{grant_id}",
+            org_id,
+            app_id,
+            grant_id
         ))
         .await
     }

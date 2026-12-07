@@ -1,5 +1,6 @@
 use reqwest::Method;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -21,7 +22,7 @@ impl CopepodClient {
         request: &SetInstanceRoleRequest,
     ) -> Result<InstanceRoleResponse> {
         self.put(
-            &format!("api/platform/instance-administrators/{user_id}"),
+            &route!("api/platform/instance-administrators/{user_id}", user_id),
             request,
         )
         .await
@@ -34,7 +35,7 @@ impl CopepodClient {
         request: &RevokeInstanceRoleRequest,
     ) -> Result<RevokeInstanceRoleResponse> {
         self.delete_with_body(
-            &format!("api/platform/instance-administrators/{user_id}"),
+            &route!("api/platform/instance-administrators/{user_id}", user_id),
             request,
         )
         .await
