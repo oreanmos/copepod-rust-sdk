@@ -63,8 +63,10 @@ impl CopepodClient {
     /// `POST .../me/credits/packs/{pack_id}/purchase` with an `Idempotency-Key`
     /// (1-160 ASCII letters, digits, `.:_-`): a retry with the same key returns
     /// the same purchase and link. Errors: 404 `pack_unavailable`, 409
-    /// `idempotency_key_reused` (same key, another pack), 422
-    /// `redirect_url_not_allowed`, 422 `billing_country_not_supported` (the
+    /// `idempotency_key_reused` (same key, another pack), 400 with no
+    /// code when `redirect_url` is not an absolute HTTPS URL (`http` only for localhost and
+    /// 127.0.0.1), 422
+    /// `redirect_url_not_allowed` (HTTPS, but not one of the app's redirect origins), 422 `billing_country_not_supported` (the
     /// app restricts billing countries and `billing_country`, or the country
     /// on file when it is omitted, is missing or not allowed; no purchase is
     /// created), 503 while the server upgrades. A blank `billing_country` is

@@ -68,6 +68,12 @@ pub const SIGNUP_UNAVAILABLE_CODE: &str = "signup_unavailable";
 /// nothing was erased. Cancelling repeats safely; retry.
 pub const BILLING_CANCELLATION_FAILED_CODE: &str = "billing_cancellation_failed";
 
+/// 503 on a billing call (checkout, plan or add-on change, payment recovery, refund, product
+/// refund) whose outcome at the payment provider is unknown. Check the provider, then send the
+/// same request again; the message names the operation. Older servers sent the same 503 without
+/// a code.
+pub const BILLING_RECONCILIATION_REQUIRED_CODE: &str = "billing_reconciliation_required";
+
 /// 503 on a trust write or the erase call: held while a rolling upgrade reaches every peer.
 pub const TRUST_UPGRADING_CODE: &str = "trust_upgrading";
 
@@ -574,6 +580,12 @@ impl CopepodError {
     /// `billing_cancellation_failed`); nothing was erased and a retry is safe.
     pub fn is_billing_cancellation_failed(&self) -> bool {
         self.api_code() == Some(BILLING_CANCELLATION_FAILED_CODE)
+    }
+
+    /// Whether a billing call ended with an unknown outcome at the payment provider (503
+    /// `billing_reconciliation_required`); check the provider, then send the request again.
+    pub fn is_billing_reconciliation_required(&self) -> bool {
+        self.api_code() == Some(BILLING_RECONCILIATION_REQUIRED_CODE)
     }
 
     /// Whether a trust write is held during a rolling upgrade (503 `trust_upgrading`); retry.
