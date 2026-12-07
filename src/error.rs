@@ -585,7 +585,7 @@ impl CopepodError {
     /// Whether a billing call ended with an unknown outcome at the payment provider (503
     /// `billing_reconciliation_required`); check the provider, then send the request again.
     pub fn is_billing_reconciliation_required(&self) -> bool {
-        unimplemented!("multi-app-products S7")
+        self.api_code() == Some(BILLING_RECONCILIATION_REQUIRED_CODE)
     }
 
     /// Whether a trust write is held during a rolling upgrade (503 `trust_upgrading`); retry.

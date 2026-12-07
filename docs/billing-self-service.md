@@ -72,5 +72,12 @@ checkout) and `redirect_url` (non-empty), and returns the checkout for the
 outstanding amount (`payment_id`, `checkout_url`, `amount_cents`, `currency`,
 `grace_ends_at`). Errors: 409 `not_past_due`, `recovery_unavailable`,
 `recovery_processing` (poll `me_billing_summary` until active), 422
-`redirect_url_not_allowed`. While past due, `me_start_checkout` answers 409
-`subscription_past_due`; use recovery instead.
+`redirect_url_not_allowed` (also for a URL that is not HTTPS; other routes answer 400 for that).
+While past due, `me_start_checkout` answers 409 `subscription_past_due`; use recovery instead.
+
+### Unknown outcome at the payment provider
+
+A checkout, plan change, payment recovery or refund whose outcome at the provider is unknown
+answers 503 `billing_reconciliation_required` (`BILLING_RECONCILIATION_REQUIRED_CODE`,
+`err.is_billing_reconciliation_required()`). Check the provider, then send the same request
+again. Older servers send the same 503 without a code.

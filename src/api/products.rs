@@ -145,7 +145,9 @@ impl CopepodClient {
     /// price is the catalogue's; poll [`my_product_purchase`](Self::my_product_purchase) until
     /// the status is no longer `pending` (`paid`, `failed`, `expired` or `cancelled`). A blank `billing_country` is omitted. Errors: 404
     /// `product_not_found` (unknown or inactive), 409 `already_owned`, 409
-    /// `idempotency_key_reused` (same key, another product), 422 `redirect_url_not_allowed`,
+    /// `idempotency_key_reused` (same key, another product), 422 `redirect_url_not_allowed`
+    /// (a well-formed HTTPS URL whose origin is not a redirect origin of the app; a URL that is not
+    /// HTTPS is a 400 with no code; `http` only for localhost and 127.0.0.1),
     /// 422 `billing_country_not_supported` (the app restricts billing countries and
     /// `billing_country`, or the country on file when it is omitted, is missing or not
     /// allowed), 503 `products_upgrading`. Invalid arguments fail before any request.
@@ -298,8 +300,9 @@ impl CopepodClient {
     ///   [`list_product_purchases`](Self::list_product_purchases) before telling anyone the
     ///   refund did not happen.
     /// - 404 `purchase_not_found`; 503 `products_upgrading` (nothing was done; retry later).
-    /// - A 503 without that code, a 500, or a transport error after the request was sent: the
-    ///   refund may exist at the provider. Send the same request once more, and read the
+    /// - 503 `billing_reconciliation_required` ([`CopepodError::is_billing_reconciliation_required`]),
+    ///   a 500, or a transport error after the request was sent; older servers send the
+    ///   same 503 without a code. The refund may exist at the provider. Send the same request once more, and read the
     ///   outcome as above. Never retry in a loop.
     ///
     pub async fn refund_product_purchase(

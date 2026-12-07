@@ -293,6 +293,12 @@ impl CopepodClient {
     }
 
     /// Submit an app-user plan change using the caller's app-user bearer token.
+    ///
+    /// A 503 `billing_reconciliation_required` ([`crate::CopepodError::is_billing_reconciliation_required`];
+    /// older servers send the 503 without a code) means the outcome at the payment provider is
+    /// unknown: check it, then send the same request again. A `redirect_url` is checked as on
+    /// checkout (400 with no code if not HTTPS, 422 `redirect_url_not_allowed` if the origin is
+    /// not allowed).
     pub async fn change_app_user_plan(
         &self,
         org_id: &str,

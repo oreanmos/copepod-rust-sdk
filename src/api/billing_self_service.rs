@@ -49,10 +49,14 @@ impl CopepodClient {
     ///
     /// `POST .../auth/{collection}/me/subscription/checkout` with the app-user
     /// bearer token and an `Idempotency-Key` (1-160 ASCII letters, digits,
-    /// `.:_-`); reuse the key and unchanged body to recover a lost response.
+    /// `.:_-`); reuse the key and unchanged body to recover a lost response. A 503
+    /// `billing_reconciliation_required` ([`CopepodError::is_billing_reconciliation_required`];
+    /// older servers send the 503 without a code) means the outcome at the payment provider is
+    /// unknown: check it, then send the same request again.
     /// A present `redirect_url` must be non-empty; current servers require it
     /// (missing or empty is a 400 with no error code), and it must be an absolute HTTPS URL (400
-    /// otherwise; plain `http` only for localhost). Errors: 422
+    /// otherwise; plain `http` only for localhost). Errors: 422 `redirect_url_not_allowed` (HTTPS,
+    /// but not one of the app's redirect origins); 422
     /// `billing_interval_unavailable`, `billing_country_not_supported`,
     /// `discount_code_invalid`, `discount_code_exhausted`; 409
     /// `subscription_active` (a paid subscription is already active or in
@@ -203,7 +207,11 @@ impl CopepodClient {
     /// and an `Idempotency-Key` (1-160 ASCII letters, digits, `.:_-`). While
     /// the episode's earlier recovery payment is open the same checkout is
     /// returned. `redirect_url` must be non-empty (and an absolute HTTPS URL
-    /// server-side). Errors: 409 `not_past_due`, `recovery_unavailable`,
+    /// server-side; unlike other routes, a URL that is not HTTPS is also 422
+    /// `redirect_url_not_allowed`, not a 400). A 503 `billing_reconciliation_required`
+    /// ([`CopepodError::is_billing_reconciliation_required`]; older servers send the 503 without
+    /// a code) means the outcome at the payment provider is unknown: check it, then send the same
+    /// request again. Errors: 409 `not_past_due`, `recovery_unavailable`,
     /// `recovery_processing` (a recovery payment is being processed; poll
     /// [`CopepodClient::me_billing_summary`]); 422 `redirect_url_not_allowed`.
     /// While past due, `me_start_checkout` answers 409 `subscription_past_due`.

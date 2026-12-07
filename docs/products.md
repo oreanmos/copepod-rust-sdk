@@ -47,8 +47,8 @@ letters, digits, `.:_-`; a retry with the same key returns the same purchase and
 price is always the catalogue's. `product_key` must match the server's key rule
 (1-48 lowercase letters, digits or `-`, not starting with `-`), and every id and `collection`
 must be a single path segment: a value with `/ ? # \ %`, whitespace or control characters,
-or `.` or `..`, is refused before any request. `redirect_url` is trimmed and must be HTTPS in the app's
-redirect origins; a blank `billing_country` is not sent. Arguments are checked before any
+or `.` or `..`, is refused before any request. `redirect_url` is trimmed and must be HTTPS (`http` only for localhost and 127.0.0.1) in the
+app's redirect origins; a URL that is not HTTPS is a 400 with no code; a blank `billing_country` is not sent. Arguments are checked before any
 request. `status` is a string (`pending`, `paid`, `failed`, `expired`, `cancelled`,
 `refunded`, `charged_back`); only `paid` is owned.
 
@@ -74,8 +74,9 @@ A refund sends no body and is always the full price: there are no partial refund
   back, or never paid). Re-read it with `list_product_purchases` before telling anyone the
   refund did not happen.
 - 404 `purchase_not_found`; 503 `products_upgrading`: nothing was done, retry later.
-- A 503 without that code, a 500, or a transport error after the request was sent: the refund
-  may exist at the provider. Send the same request once more and read the outcome as above.
+- 503 `billing_reconciliation_required` (`is_billing_reconciliation_required()`; older servers
+  send the same 503 without a code), a 500, or a transport error after the request was sent: the
+  refund may exist at the provider. Send the same request once more and read the outcome as above.
   Never retry in a loop.
 
 ## Error codes
@@ -91,7 +92,7 @@ root.
 | `product_has_purchases` | 409 | `PRODUCT_HAS_PURCHASES_CODE` | key, currency, grants or delete on a product with purchases |
 | `already_owned` | 409 | `ALREADY_OWNED_CODE` | the caller has a `paid` purchase of it |
 | `idempotency_key_reused` | 409 | `IDEMPOTENCY_KEY_REUSED_CODE` | on a purchase, the key was used for another product (on a pack purchase, another pack) |
-| `redirect_url_not_allowed` | 422 | `REDIRECT_URL_NOT_ALLOWED_CODE` | not HTTPS in the app's redirect origins |
+| `redirect_url_not_allowed` | 422 | `REDIRECT_URL_NOT_ALLOWED_CODE` | HTTPS (or localhost `http`) but its origin is not one of the app's redirect origins; not-HTTPS is a 400 with no code (payment recovery answers this 422 for both) |
 | `billing_country_not_supported` | 422 | `BILLING_COUNTRY_NOT_SUPPORTED_CODE` | the app does not allow the country, or none is known |
 | `purchase_not_found` | 404 | `PURCHASE_NOT_FOUND_CODE` | refund of an id that is not a purchase of the app |
 | `purchase_not_refundable` | 409 | `PURCHASE_NOT_REFUNDABLE_CODE` | no money held (none taken, already refunded or charged back) |

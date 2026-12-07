@@ -28,7 +28,9 @@ pub const PRODUCTS_UPGRADING_CODE: &str = "products_upgrading";
 pub const PURCHASE_NOT_FOUND_CODE: &str = "purchase_not_found";
 /// 422 on a purchase: the billing country is missing or not allowed by the app.
 pub const BILLING_COUNTRY_NOT_SUPPORTED_CODE: &str = "billing_country_not_supported";
-/// 422 on a purchase: the redirect URL is not HTTPS in the app's redirect origins.
+/// 422 on a purchase: a well-formed HTTPS `redirect_url` (or `http` on localhost or
+/// `127.0.0.1`) whose origin is not one of the app's redirect origins. A URL that is not
+/// absolute HTTPS is a 400 with no code. Payment recovery answers this 422 for both.
 pub const REDIRECT_URL_NOT_ALLOWED_CODE: &str = "redirect_url_not_allowed";
 /// 400 on the admin purchase list: unknown `status` filter.
 pub const INVALID_STATUS_CODE: &str = "invalid_status";
@@ -98,7 +100,9 @@ impl CopepodError {
         self.api_code() == Some(BILLING_COUNTRY_NOT_SUPPORTED_CODE)
     }
 
-    /// Whether this is the server's 422 `redirect_url_not_allowed`.
+    /// Whether this is the server's 422 `redirect_url_not_allowed`: the origin of the
+    /// `redirect_url` is not one of the app's redirect origins (payment recovery also uses
+    /// it for a URL that is not HTTPS; other routes answer 400 with no code for that).
     pub fn is_redirect_url_not_allowed(&self) -> bool {
         self.api_code() == Some(REDIRECT_URL_NOT_ALLOWED_CODE)
     }
