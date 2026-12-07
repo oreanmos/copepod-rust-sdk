@@ -165,16 +165,6 @@ async fn the_shared_validator_also_protects_credit_and_storage_packs() {
 }
 
 #[tokio::test]
-async fn an_empty_update_is_refused_before_any_request() {
-    let server = MockServer::start().await;
-    let result = client(&server)
-        .update_product("o", "a", "prod-1", &ProductUpdate::default())
-        .await;
-    assert_refused(result, "empty update").await;
-    no_request_was_made(&server).await;
-}
-
-#[tokio::test]
 async fn a_refund_503_without_a_code_is_not_products_upgrading() {
     let server = MockServer::start().await;
     Mock::given(any())

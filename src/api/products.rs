@@ -34,8 +34,25 @@ fn app_base(org_id: &str, app_id: &str) -> String {
     format!("api/platform/orgs/{org_id}/apps/{app_id}")
 }
 
-fn me_base(org_id: &str, app_id: &str, collection: &str) -> String {
-    format!("{}/auth/{collection}/me", app_base(org_id, app_id))
+fn me_base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    validate_segment("collection", collection)?;
+    Ok(format!("{}/auth/{collection}/me", app_base(org_id, app_id)))
+}
+
+/// The server's key rule, `^[a-z0-9][a-z0-9-]{0,47}$`; stricter than a path segment.
+fn validate_product_key(key: &str) -> Result<()> {
+    let mut chars = key.chars();
+    let first_ok = chars
+        .next()
+        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+    let rest_ok = chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !first_ok || !rest_ok || key.len() > 48 {
+        return Err(CopepodError::InvalidArgument(
+            "product_key must be 1-48 lowercase letters, digits or '-', not starting with '-'"
+                .into(),
+        ));
+    }
+    Ok(())
 }
 
 impl CopepodClient {
@@ -63,7 +80,8 @@ impl CopepodClient {
             .await
     }
 
-    /// Change a product; only the fields set in `body` are sent.
+    /// Change a product; only the fields set in `body` are sent. An update that sets no field
+    /// is sent as `{}` and the server refuses it: 422 `product_invalid` with field `body`.
     ///
     /// `PATCH .../apps/{app_id}/products/{product_id}`. Org admin only. Once anyone has started
     /// a purchase of the product, `key`, `currency` and `grants` are locked: a patch carrying
@@ -111,8 +129,11 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> Result<Vec<MyProduct>> {
-        self.get(&format!("{}/products", me_base(org_id, app_id, collection)))
-            .await
+        self.get(&format!(
+            "{}/products",
+            me_base(org_id, app_id, collection)?
+        ))
+        .await
     }
 
     /// Start buying a product; returns a `pending` purchase with the checkout URL to send the
@@ -122,7 +143,7 @@ impl CopepodClient {
     /// `Idempotency-Key` (1-160 ASCII letters, digits, `.:_-`): a retry with the same key
     /// returns the same purchase and link. Use a client holding the app user's own token. The
     /// price is the catalogue's; poll [`my_product_purchase`](Self::my_product_purchase) until
-    /// the purchase is `paid`. A blank `billing_country` is omitted. Errors: 404
+    /// the status is no longer `pending` (`paid`, `failed`, `expired` or `cancelled`). A blank `billing_country` is omitted. Errors: 404
     /// `product_not_found` (unknown or inactive), 409 `already_owned`, 409
     /// `idempotency_key_reused` (same key, another product), 422 `redirect_url_not_allowed`,
     /// 422 `billing_country_not_supported` (the app restricts billing countries and
@@ -137,7 +158,7 @@ impl CopepodClient {
         idempotency_key: &str,
         body: &ProductPurchaseRequest,
     ) -> Result<ProductPurchase> {
-        validate_segment("product_key", product_key)?;
+        validate_product_key(product_key)?;
         validate_idempotency_key(idempotency_key)?;
         let body = ProductPurchaseRequest {
             redirect_url: body.redirect_url.trim().to_string(),
@@ -158,7 +179,7 @@ impl CopepodClient {
                 Method::POST,
                 &format!(
                     "{}/products/{product_key}/purchase",
-                    me_base(org_id, app_id, collection)
+                    me_base(org_id, app_id, collection)?
                 ),
             )
             .await?
@@ -192,7 +213,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::GET,
-                &format!("{}/product-purchases", me_base(org_id, app_id, collection)),
+                &format!("{}/product-purchases", me_base(org_id, app_id, collection)?),
             )
             .await?
             .query(&params)
@@ -201,7 +222,9 @@ impl CopepodClient {
         CopepodClient::handle_response_pub(response).await
     }
 
-    /// One of the caller's product purchases; 404 for another user's or an unknown id.
+    /// One of the caller's product purchases. Another user's or an unknown id is a 404 that
+    /// carries no error code: check `api_status() == Some(404)`, not
+    /// `is_purchase_not_found()`.
     ///
     /// `GET .../auth/{collection}/me/product-purchases/{purchase_id}`. Use a client holding
     /// the app user's own token.
@@ -215,7 +238,7 @@ impl CopepodClient {
         validate_segment("purchase_id", purchase_id)?;
         self.get(&format!(
             "{}/product-purchases/{purchase_id}",
-            me_base(org_id, app_id, collection)
+            me_base(org_id, app_id, collection)?
         ))
         .await
     }
@@ -263,12 +286,22 @@ impl CopepodClient {
     /// Refund a product purchase in full; returns the purchase as the admin list shows it.
     ///
     /// `POST .../apps/{app_id}/product-purchases/{purchase_id}/refund`. Org admin only. No
-    /// body is sent: a refund is always the whole price, in the purchase's own currency. Errors:
-    /// 404 `purchase_not_found`, 409 `purchase_not_refundable` (no money held, or already
-    /// refunded or charged back; a repeat after success is this too), 502 `refund_failed`
-    /// (the provider refused; nothing changed), 503 `products_upgrading`. A bare 503 without
-    /// that code means the provider's answer was unclear and the refund may exist: send the
-    /// same request again.
+    /// body is sent: a refund is always the whole price, in the purchase's own currency, never
+    /// partial.
+    ///
+    /// Outcomes:
+    /// - `Ok`: the refund is recorded, also when the payment provider had already returned the
+    ///   money.
+    /// - 502 `refund_failed`: the provider refused; nothing changed.
+    /// - 409 `purchase_not_refundable`: the purchase is not refundable (already refunded,
+    ///   charged back, or never paid). Re-read it with
+    ///   [`list_product_purchases`](Self::list_product_purchases) before telling anyone the
+    ///   refund did not happen.
+    /// - 404 `purchase_not_found`; 503 `products_upgrading` (nothing was done; retry later).
+    /// - A 503 without that code, a 500, or a transport error after the request was sent: the
+    ///   refund may exist at the provider. Send the same request once more, and read the
+    ///   outcome as above. Never retry in a loop.
+    ///
     pub async fn refund_product_purchase(
         &self,
         org_id: &str,
