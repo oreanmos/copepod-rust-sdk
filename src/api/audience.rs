@@ -3,6 +3,7 @@ use std::net::IpAddr;
 use reqwest::Method;
 
 use super::email::{looks_like_email_address, validate_app_scope};
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::audience::validate_consent_text;
@@ -37,7 +38,11 @@ impl CopepodClient {
     ) -> Result<CreateLeadResponse> {
         validate_app_scope(org_id, app_id)?;
         let lead = validate_lead(lead)?;
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/leads");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/leads",
+            org_id,
+            app_id
+        );
         let response = self
             .api_key_request(Method::POST, &path)?
             .json(&lead)
@@ -59,7 +64,11 @@ impl CopepodClient {
         app_id: &str,
     ) -> Result<Vec<ActiveAnnouncement>> {
         validate_app_scope(org_id, app_id)?;
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/announcements/active");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/announcements/active",
+            org_id,
+            app_id
+        );
         let response = self.api_key_request(Method::GET, &path)?.send().await?;
         let body: ActiveAnnouncementsResponse = Self::handle_response_pub(response).await?;
         Ok(body.announcements)

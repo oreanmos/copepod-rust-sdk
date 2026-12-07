@@ -21,7 +21,9 @@
 
 use reqwest::Method;
 
-use super::credit_packs::{validate_idempotency_key, validate_segment};
+use super::credit_packs::validate_idempotency_key;
+use super::path::validate_segment_no_space;
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -30,13 +32,17 @@ use crate::models::{
     ProductUpdate,
 };
 
-fn app_base(org_id: &str, app_id: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}")
+fn app_base(org_id: &str, app_id: &str) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}",
+        org_id,
+        app_id
+    ))
 }
 
 fn me_base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
-    validate_segment("collection", collection)?;
-    Ok(format!("{}/auth/{collection}/me", app_base(org_id, app_id)))
+    validate_segment_no_space("collection", collection)?;
+    Ok(route!("{base}/auth/{collection}/me", collection; base = app_base(org_id, app_id)?))
 }
 
 /// The server's key rule, `^[a-z0-9][a-z0-9-]{0,47}$`; stricter than a path segment.
@@ -61,7 +67,7 @@ impl CopepodClient {
     /// `GET .../apps/{app_id}/products`. Use a client holding an org admin's platform bearer;
     /// app users read the catalogue through [`list_my_products`](Self::list_my_products).
     pub async fn list_products(&self, org_id: &str, app_id: &str) -> Result<Vec<Product>> {
-        self.get(&format!("{}/products", app_base(org_id, app_id)))
+        self.get(&format!("{}/products", app_base(org_id, app_id)?))
             .await
     }
 
@@ -76,7 +82,7 @@ impl CopepodClient {
         app_id: &str,
         body: &ProductCreate,
     ) -> Result<Product> {
-        self.post(&format!("{}/products", app_base(org_id, app_id)), body)
+        self.post(&format!("{}/products", app_base(org_id, app_id)?), body)
             .await
     }
 
@@ -96,9 +102,9 @@ impl CopepodClient {
         product_id: &str,
         body: &ProductUpdate,
     ) -> Result<Product> {
-        validate_segment("product_id", product_id)?;
+        validate_segment_no_space("product_id", product_id)?;
         self.patch(
-            &format!("{}/products/{product_id}", app_base(org_id, app_id)),
+            &route!("{base}/products/{product_id}", product_id; base = app_base(org_id, app_id)?),
             body,
         )
         .await
@@ -111,11 +117,10 @@ impl CopepodClient {
     /// with [`update_product`](Self::update_product) instead. Other errors: 404
     /// `product_not_found`, 503 `products_upgrading`.
     pub async fn delete_product(&self, org_id: &str, app_id: &str, product_id: &str) -> Result<()> {
-        validate_segment("product_id", product_id)?;
-        self.delete(&format!(
-            "{}/products/{product_id}",
-            app_base(org_id, app_id)
-        ))
+        validate_segment_no_space("product_id", product_id)?;
+        self.delete(
+            &route!("{base}/products/{product_id}", product_id; base = app_base(org_id, app_id)?),
+        )
         .await
     }
 
@@ -179,10 +184,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::POST,
-                &format!(
-                    "{}/products/{product_key}/purchase",
-                    me_base(org_id, app_id, collection)?
-                ),
+                &route!("{base}/products/{product_key}/purchase", product_key; base = me_base(org_id, app_id, collection)?),
             )
             .await?
             .header("Idempotency-Key", idempotency_key)
@@ -237,11 +239,8 @@ impl CopepodClient {
         collection: &str,
         purchase_id: &str,
     ) -> Result<ProductPurchase> {
-        validate_segment("purchase_id", purchase_id)?;
-        self.get(&format!(
-            "{}/product-purchases/{purchase_id}",
-            me_base(org_id, app_id, collection)?
-        ))
+        validate_segment_no_space("purchase_id", purchase_id)?;
+        self.get(&route!("{base}/product-purchases/{purchase_id}", purchase_id; base = me_base(org_id, app_id, collection)?))
         .await
     }
 
@@ -276,7 +275,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::GET,
-                &format!("{}/product-purchases", app_base(org_id, app_id)),
+                &format!("{}/product-purchases", app_base(org_id, app_id)?),
             )
             .await?
             .query(&params)
@@ -311,14 +310,11 @@ impl CopepodClient {
         app_id: &str,
         purchase_id: &str,
     ) -> Result<AdminProductPurchase> {
-        validate_segment("purchase_id", purchase_id)?;
+        validate_segment_no_space("purchase_id", purchase_id)?;
         let response = self
             .auth_request(
                 Method::POST,
-                &format!(
-                    "{}/product-purchases/{purchase_id}/refund",
-                    app_base(org_id, app_id)
-                ),
+                &route!("{base}/product-purchases/{purchase_id}/refund", purchase_id; base = app_base(org_id, app_id)?),
             )
             .await?
             .send()

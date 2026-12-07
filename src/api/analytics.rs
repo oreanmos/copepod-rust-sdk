@@ -6,6 +6,7 @@ use reqwest::Method;
 use serde::Serialize;
 
 use super::email::{validate_app_scope, validate_resource_id};
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::analytics::{event_names, is_app_event_name, is_copepod_event_name};
@@ -111,7 +112,11 @@ impl CopepodClient {
     ) -> Result<TrackEventsResponse> {
         validate_app_scope(org_id, app_id)?;
         validate_events(events)?;
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/analytics/events");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/analytics/events",
+            org_id,
+            app_id
+        );
         let response = self
             .api_key_request(Method::POST, &path)?
             .json(&TrackEventsBody { events })

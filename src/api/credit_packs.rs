@@ -4,14 +4,22 @@
 
 use reqwest::Method;
 
+use super::path::validate_segment_no_space;
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
     CreditPackCatalog, CreditPackPurchase, CreditPackPurchaseList, CreditPackPurchaseRequest,
 };
 
-fn base(org_id: &str, app_id: &str, collection: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/credits")
+fn base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    validate_segment_no_space("collection", collection)?;
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/credits",
+        org_id,
+        app_id,
+        collection
+    ))
 }
 
 pub(super) fn validate_idempotency_key(key: &str) -> Result<()> {
@@ -28,24 +36,6 @@ pub(super) fn validate_idempotency_key(key: &str) -> Result<()> {
     Ok(())
 }
 
-/// Refuse a value that is not one path segment: empty, `.` or `..`, or holding `/ ? #`, a
-/// backslash (the URL parser reads it as `/`), `%` (percent-encoded dots and slashes), whitespace
-/// or a control character. Without this an id like `..\..\b` would reach another route.
-pub(super) fn validate_segment(name: &str, value: &str) -> Result<()> {
-    if value.is_empty()
-        || value == "."
-        || value == ".."
-        || value.chars().any(|c| {
-            c.is_whitespace() || c.is_control() || matches!(c, '/' | '?' | '#' | '\\' | '%')
-        })
-    {
-        return Err(CopepodError::InvalidArgument(format!(
-            "{name} must be a non-empty id"
-        )));
-    }
-    Ok(())
-}
-
 impl CopepodClient {
     /// The credit packs on sale, cheapest first.
     pub async fn list_packs(
@@ -54,7 +44,7 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> Result<CreditPackCatalog> {
-        self.get(&format!("{}/packs", base(org_id, app_id, collection)))
+        self.get(&format!("{}/packs", base(org_id, app_id, collection)?))
             .await
     }
 
@@ -80,7 +70,7 @@ impl CopepodClient {
         idempotency_key: &str,
         body: &CreditPackPurchaseRequest,
     ) -> Result<CreditPackPurchase> {
-        validate_segment("pack_id", pack_id)?;
+        validate_segment_no_space("pack_id", pack_id)?;
         validate_idempotency_key(idempotency_key)?;
         let body = CreditPackPurchaseRequest {
             redirect_url: body.redirect_url.trim().to_string(),
@@ -99,10 +89,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::POST,
-                &format!(
-                    "{}/packs/{pack_id}/purchase",
-                    base(org_id, app_id, collection)
-                ),
+                &route!("{base}/packs/{pack_id}/purchase", pack_id; base = base(org_id, app_id, collection)?),
             )
             .await?
             .header("Idempotency-Key", idempotency_key)
@@ -132,7 +119,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::GET,
-                &format!("{}/purchases", base(org_id, app_id, collection)),
+                &format!("{}/purchases", base(org_id, app_id, collection)?),
             )
             .await?
             .query(&params)
@@ -149,11 +136,8 @@ impl CopepodClient {
         collection: &str,
         purchase_id: &str,
     ) -> Result<CreditPackPurchase> {
-        validate_segment("purchase_id", purchase_id)?;
-        self.get(&format!(
-            "{}/purchases/{purchase_id}",
-            base(org_id, app_id, collection)
-        ))
+        validate_segment_no_space("purchase_id", purchase_id)?;
+        self.get(&route!("{base}/purchases/{purchase_id}", purchase_id; base = base(org_id, app_id, collection)?))
         .await
     }
 }

@@ -7,6 +7,7 @@ use reqwest::Method;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::api::spaces::validate_id;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
@@ -63,8 +64,13 @@ fn validate_file_id(file_id: &str) -> Result<()> {
     Ok(())
 }
 
-fn user_prefix(org_id: &str, app_id: &str, collection: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai/v1")
+fn user_prefix(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai/v1",
+        org_id,
+        app_id,
+        collection
+    ))
 }
 
 fn header_string(resp: &reqwest::Response, name: &str) -> Option<String> {
@@ -121,9 +127,12 @@ impl CopepodClient {
     /// Base URL for a Mistral-compatible client: `{copepod}/api/platform/orgs/{org}/apps/{app}/auth/{collection}/me/ai`.
     /// Set the client's bearer to the app-user access token.
     pub fn ai_gateway_base_url(&self, org_id: &str, app_id: &str, collection: &str) -> String {
-        let prefix = user_prefix(org_id, app_id, collection);
-        let prefix = prefix.trim_end_matches("/v1");
-        format!("{}{prefix}", self.base_url.as_str())
+        // Returns a plain `String` (public signature) for an external client to call later: this
+        // SDK sends no request to it, so the ids are not checked here (the AI calls are).
+        format!(
+            "{base}api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai",
+            base = self.base_url.as_str()
+        )
     }
 
     /// `GET …/me/ai/models` (bearer): the hosted models the caller's plan offers.
@@ -143,8 +152,12 @@ impl CopepodClient {
         validate_id("org_id", org_id)?;
         validate_id("app_id", app_id)?;
         validate_id("collection", collection)?;
-        let path =
-            format!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai/models");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai/models",
+            org_id,
+            app_id,
+            collection
+        );
         let resp = self.auth_request(Method::GET, &path).await?.send().await?;
         if resp.status() == reqwest::StatusCode::NOT_FOUND {
             // An old node has no route: axum's empty (or non-JSON) 404. A Copepod
@@ -190,7 +203,7 @@ impl CopepodClient {
         }
         let mut url = self.base_url.join(&format!(
             "{}/audio/transcriptions/realtime",
-            user_prefix(org_id, app_id, collection)
+            user_prefix(org_id, app_id, collection)?
         ))?;
         let scheme = if url.scheme() == "https" { "wss" } else { "ws" };
         url.set_scheme(scheme).map_err(|_| {
@@ -211,7 +224,7 @@ impl CopepodClient {
     ) -> Result<reqwest::Response> {
         validate_body(body)?;
         validate_idempotency_key(idempotency_key)?;
-        let path = format!("{}{route}", user_prefix(org_id, app_id, collection));
+        let path = format!("{}{route}", user_prefix(org_id, app_id, collection)?);
         let mut request = self.auth_request(Method::POST, &path).await?.json(body);
         if let Some(key) = idempotency_key {
             request = request.header("Idempotency-Key", key);
@@ -370,7 +383,7 @@ impl CopepodClient {
         if filename.trim().is_empty() {
             return invalid("filename must not be empty");
         }
-        let path = format!("{}/files", user_prefix(org_id, app_id, collection));
+        let path = format!("{}/files", user_prefix(org_id, app_id, collection)?);
         let form = Form::new()
             .text("purpose", "ocr")
             .part("file", Part::bytes(bytes).file_name(filename.to_string()));
@@ -397,10 +410,7 @@ impl CopepodClient {
         if !(1..=24).contains(&expiry_hours) {
             return invalid("expiry_hours must be between 1 and 24");
         }
-        let path = format!(
-            "{}/files/{file_id}/url",
-            user_prefix(org_id, app_id, collection)
-        );
+        let path = route!("{base}/files/{file_id}/url", file_id; base = user_prefix(org_id, app_id, collection)?);
         let resp = self
             .auth_request(Method::GET, &path)
             .await?
@@ -419,10 +429,7 @@ impl CopepodClient {
         file_id: &str,
     ) -> Result<()> {
         validate_file_id(file_id)?;
-        let path = format!(
-            "{}/files/{file_id}",
-            user_prefix(org_id, app_id, collection)
-        );
+        let path = route!("{base}/files/{file_id}", file_id; base = user_prefix(org_id, app_id, collection)?);
         let resp = self
             .auth_request(Method::DELETE, &path)
             .await?
@@ -467,7 +474,7 @@ impl CopepodClient {
         }
         let path = format!(
             "{}/audio/transcriptions",
-            user_prefix(org_id, app_id, collection)
+            user_prefix(org_id, app_id, collection)?
         );
         let mut form = Form::new().text("model", request.model);
         for (name, value) in request.fields {
@@ -534,7 +541,11 @@ impl CopepodClient {
         } else {
             "moderations"
         };
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/ai/v1/{route}");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/ai/v1/{route}",
+            org_id,
+            app_id
+        );
         let mut request = self.api_key_request(Method::POST, &path)?.json(body);
         if let Some(user_id) = user_id {
             request = request.header("X-User-Id", user_id);

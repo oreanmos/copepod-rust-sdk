@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -7,15 +8,16 @@ use crate::models::{
 impl CopepodClient {
     /// List launchpads for an organization.
     pub async fn list_launchpads(&self, org_id: &str) -> Result<Vec<Launchpad>> {
-        self.get(&format!("api/platform/orgs/{}/launchpads", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/launchpads", org_id))
             .await
     }
 
     /// Get a launchpad by ID.
     pub async fn get_launchpad(&self, org_id: &str, launchpad_id: &str) -> Result<Launchpad> {
-        self.get(&format!(
-            "api/platform/orgs/{}/launchpads/{}",
-            org_id, launchpad_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/launchpads/{launchpad_id}",
+            org_id,
+            launchpad_id
         ))
         .await
     }
@@ -26,8 +28,11 @@ impl CopepodClient {
         org_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<Launchpad> {
-        self.post(&format!("api/platform/orgs/{}/launchpads", org_id), body)
-            .await
+        self.post(
+            &route!("api/platform/orgs/{org_id}/launchpads", org_id),
+            body,
+        )
+        .await
     }
 
     /// Update an existing launchpad.
@@ -38,7 +43,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Launchpad> {
         self.patch(
-            &format!("api/platform/orgs/{}/launchpads/{}", org_id, launchpad_id),
+            &route!(
+                "api/platform/orgs/{org_id}/launchpads/{launchpad_id}",
+                org_id,
+                launchpad_id
+            ),
             body,
         )
         .await
@@ -46,9 +55,10 @@ impl CopepodClient {
 
     /// Delete a launchpad.
     pub async fn delete_launchpad(&self, org_id: &str, launchpad_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/launchpads/{}",
-            org_id, launchpad_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/launchpads/{launchpad_id}",
+            org_id,
+            launchpad_id
         ))
         .await
     }
@@ -56,9 +66,10 @@ impl CopepodClient {
     /// Publish the current draft definition of a launchpad.
     pub async fn publish_launchpad(&self, org_id: &str, launchpad_id: &str) -> Result<Launchpad> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/launchpads/{}/publish",
-                org_id, launchpad_id
+            &route!(
+                "api/platform/orgs/{org_id}/launchpads/{launchpad_id}/publish",
+                org_id,
+                launchpad_id
             ),
             &serde_json::json!({}),
         )
@@ -73,9 +84,10 @@ impl CopepodClient {
         body: &LaunchpadLaunchRequest,
     ) -> Result<SourceDetectionResult> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/launchpads/{}/detect-source",
-                org_id, launchpad_id
+            &route!(
+                "api/platform/orgs/{org_id}/launchpads/{launchpad_id}/detect-source",
+                org_id,
+                launchpad_id
             ),
             body,
         )
@@ -90,9 +102,10 @@ impl CopepodClient {
         body: &LaunchpadLaunchRequest,
     ) -> Result<LaunchpadLaunchResponse> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/launchpads/{}/launch",
-                org_id, launchpad_id
+            &route!(
+                "api/platform/orgs/{org_id}/launchpads/{launchpad_id}/launch",
+                org_id,
+                launchpad_id
             ),
             body,
         )

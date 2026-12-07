@@ -1,3 +1,4 @@
+use crate::api::path::{route, seg_path};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{SignedUrlRequest, SignedUrlResponse};
@@ -9,8 +10,11 @@ impl CopepodClient {
         app_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<SignedUrlResponse> {
-        self.post(&format!("api/platform/apps/{}/files/sign", app_id), body)
-            .await
+        self.post(
+            &route!("api/platform/apps/{app_id}/files/sign", app_id),
+            body,
+        )
+        .await
     }
 
     /// Create a signed URL for a file using the typed request model.
@@ -27,7 +31,7 @@ impl CopepodClient {
         let resp = self
             .auth_request(
                 reqwest::Method::GET,
-                &format!("api/platform/apps/{}/files/signed/{}", app_id, key),
+                &route!("api/platform/apps/{app_id}/files/signed/{key}", app_id; key = seg_path("key", key)?),
             )
             .await?
             .send()

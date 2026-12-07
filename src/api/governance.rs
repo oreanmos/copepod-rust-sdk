@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{DsarRequest, ExportJob, ListResult, RetentionPolicy};
@@ -10,7 +11,7 @@ impl CopepodClient {
         &self,
         org_id: &str,
     ) -> Result<ListResult<RetentionPolicy>> {
-        self.get(&format!("api/platform/orgs/{}/retention", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/retention", org_id))
             .await
     }
 
@@ -20,8 +21,11 @@ impl CopepodClient {
         org_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<RetentionPolicy> {
-        self.post(&format!("api/platform/orgs/{}/retention", org_id), body)
-            .await
+        self.post(
+            &route!("api/platform/orgs/{org_id}/retention", org_id),
+            body,
+        )
+        .await
     }
 
     /// Update a retention policy.
@@ -32,7 +36,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<RetentionPolicy> {
         self.patch(
-            &format!("api/platform/orgs/{}/retention/{}", org_id, policy_id),
+            &route!(
+                "api/platform/orgs/{org_id}/retention/{policy_id}",
+                org_id,
+                policy_id
+            ),
             body,
         )
         .await
@@ -40,9 +48,10 @@ impl CopepodClient {
 
     /// Delete a retention policy.
     pub async fn delete_retention_policy(&self, org_id: &str, policy_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/retention/{}",
-            org_id, policy_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/retention/{policy_id}",
+            org_id,
+            policy_id
         ))
         .await
     }
@@ -51,7 +60,7 @@ impl CopepodClient {
 
     /// List data export jobs.
     pub async fn list_exports(&self, org_id: &str) -> Result<ListResult<ExportJob>> {
-        self.get(&format!("api/platform/orgs/{}/exports", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/exports", org_id))
             .await
     }
 
@@ -61,15 +70,16 @@ impl CopepodClient {
         org_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<ExportJob> {
-        self.post(&format!("api/platform/orgs/{}/exports", org_id), body)
+        self.post(&route!("api/platform/orgs/{org_id}/exports", org_id), body)
             .await
     }
 
     /// Get the status of a data export job.
     pub async fn get_export(&self, org_id: &str, export_id: &str) -> Result<ExportJob> {
-        self.get(&format!(
-            "api/platform/orgs/{}/exports/{}",
-            org_id, export_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/exports/{export_id}",
+            org_id,
+            export_id
         ))
         .await
     }
@@ -78,7 +88,7 @@ impl CopepodClient {
 
     /// List DSAR requests.
     pub async fn list_dsar_requests(&self, org_id: &str) -> Result<ListResult<DsarRequest>> {
-        self.get(&format!("api/platform/orgs/{}/dsar", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/dsar", org_id))
             .await
     }
 
@@ -88,13 +98,17 @@ impl CopepodClient {
         org_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<DsarRequest> {
-        self.post(&format!("api/platform/orgs/{}/dsar", org_id), body)
+        self.post(&route!("api/platform/orgs/{org_id}/dsar", org_id), body)
             .await
     }
 
     /// Get the status of a DSAR request.
     pub async fn get_dsar_request(&self, org_id: &str, request_id: &str) -> Result<DsarRequest> {
-        self.get(&format!("api/platform/orgs/{}/dsar/{}", org_id, request_id))
-            .await
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/dsar/{request_id}",
+            org_id,
+            request_id
+        ))
+        .await
     }
 }

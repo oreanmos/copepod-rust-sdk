@@ -44,6 +44,7 @@ pub mod org_invites;
 pub mod orgs;
 pub mod outbound_webhooks;
 pub mod owner_audience;
+pub(crate) mod path;
 pub mod plan_features;
 pub mod plans;
 pub mod platform_auth;

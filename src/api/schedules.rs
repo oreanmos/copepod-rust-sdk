@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{ListResult, Schedule};
@@ -5,7 +6,7 @@ use crate::models::{ListResult, Schedule};
 impl CopepodClient {
     /// List schedules for an app.
     pub async fn list_schedules(&self, app_id: &str) -> Result<ListResult<Schedule>> {
-        self.get(&format!("api/platform/apps/{}/schedules", app_id))
+        self.get(&route!("api/platform/apps/{app_id}/schedules", app_id))
             .await
     }
 
@@ -15,8 +16,11 @@ impl CopepodClient {
         app_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<Schedule> {
-        self.post(&format!("api/platform/apps/{}/schedules", app_id), body)
-            .await
+        self.post(
+            &route!("api/platform/apps/{app_id}/schedules", app_id),
+            body,
+        )
+        .await
     }
 
     /// Update a schedule.
@@ -27,7 +31,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Schedule> {
         self.patch(
-            &format!("api/platform/apps/{}/schedules/{}", app_id, schedule_id),
+            &route!(
+                "api/platform/apps/{app_id}/schedules/{schedule_id}",
+                app_id,
+                schedule_id
+            ),
             body,
         )
         .await
@@ -35,9 +43,10 @@ impl CopepodClient {
 
     /// Delete a schedule.
     pub async fn delete_schedule(&self, app_id: &str, schedule_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/apps/{}/schedules/{}",
-            app_id, schedule_id
+        self.delete(&route!(
+            "api/platform/apps/{app_id}/schedules/{schedule_id}",
+            app_id,
+            schedule_id
         ))
         .await
     }

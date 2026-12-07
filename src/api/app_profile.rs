@@ -1,6 +1,7 @@
 //! The signed-in app user's own record and display name.
 
 use super::spaces::{base, validate_id};
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::AppProfile;
@@ -17,7 +18,7 @@ impl CopepodClient {
         collection: &str,
     ) -> Result<serde_json::Value> {
         validate_id("collection", collection)?;
-        self.get(&format!("{}/auth/{collection}/me", base(org_id, app_id)))
+        self.get(&route!("{base}/auth/{collection}/me", collection; base = base(org_id, app_id)?))
             .await
     }
 
@@ -29,7 +30,7 @@ impl CopepodClient {
         collection: &str,
     ) -> Result<AppProfile> {
         validate_id("collection", collection)?;
-        self.get(&profile_path(org_id, app_id, collection)).await
+        self.get(&profile_path(org_id, app_id, collection)?).await
     }
 
     /// Change the caller's name (`PATCH auth/{collection}/me/profile`); `None`
@@ -44,13 +45,13 @@ impl CopepodClient {
     ) -> Result<AppProfile> {
         validate_id("collection", collection)?;
         self.patch(
-            &profile_path(org_id, app_id, collection),
+            &profile_path(org_id, app_id, collection)?,
             &serde_json::json!({ "name": name }),
         )
         .await
     }
 }
 
-fn profile_path(org_id: &str, app_id: &str, collection: &str) -> String {
-    format!("{}/auth/{collection}/me/profile", base(org_id, app_id))
+fn profile_path(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    Ok(route!("{base}/auth/{collection}/me/profile", collection; base = base(org_id, app_id)?))
 }

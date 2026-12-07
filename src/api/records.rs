@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::query::RecordQueryBuilder;
@@ -12,11 +13,17 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> RecordQueryBuilder<'a> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/records/{}",
-            org_id, app_id, collection
-        );
-        RecordQueryBuilder::new(self, path)
+        match (|| -> Result<String> {
+            Ok(route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/records/{collection}",
+                org_id,
+                app_id,
+                collection
+            ))
+        })() {
+            Ok(path) => RecordQueryBuilder::new(self, path),
+            Err(error) => RecordQueryBuilder::invalid(self, error),
+        }
     }
 
     /// Create a new record in a collection.
@@ -27,9 +34,11 @@ impl CopepodClient {
         collection: &str,
         body: &impl serde::Serialize,
     ) -> Result<Value> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/records/{}",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/records/{collection}",
+            org_id,
+            app_id,
+            collection
         );
         self.post(&path, body).await
     }
@@ -43,9 +52,12 @@ impl CopepodClient {
         record_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<Value> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/records/{}/{}",
-            org_id, app_id, collection, record_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/records/{collection}/{record_id}",
+            org_id,
+            app_id,
+            collection,
+            record_id
         );
         self.patch(&path, body).await
     }
@@ -58,9 +70,12 @@ impl CopepodClient {
         collection: &str,
         record_id: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/records/{}/{}",
-            org_id, app_id, collection, record_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/records/{collection}/{record_id}",
+            org_id,
+            app_id,
+            collection,
+            record_id
         );
         self.delete(&path).await
     }

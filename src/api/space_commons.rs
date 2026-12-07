@@ -9,6 +9,7 @@
 use serde_json::{json, Value};
 
 use super::spaces::{base, validate_id};
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -67,7 +68,7 @@ impl CopepodClient {
             ));
         }
         self.post(
-            &format!("{}/spaces/{space_id}/suggestions", base(org_id, app_id)),
+            &route!("{base}/spaces/{space_id}/suggestions", space_id; base = base(org_id, app_id)?),
             body,
         )
         .await
@@ -108,7 +109,8 @@ impl CopepodClient {
         if let Some(v) = &options.after {
             params.push(("after", v.clone()));
         }
-        let path = format!("{}/spaces/{space_id}/suggestions", base(org_id, app_id));
+        let path =
+            route!("{base}/spaces/{space_id}/suggestions", space_id; base = base(org_id, app_id)?);
         let resp = self
             .auth_request(reqwest::Method::GET, &path)
             .await?
@@ -174,10 +176,7 @@ impl CopepodClient {
         validate_id("record_id", record_id)?;
         validate_reason("reason", reason, true)?;
         self.post(
-            &format!(
-                "{}/spaces/{space_id}/records/{collection}/{record_id}/takedown",
-                base(org_id, app_id)
-            ),
+            &route!("{base}/spaces/{space_id}/records/{collection}/{record_id}/takedown", space_id, collection, record_id; base = base(org_id, app_id)?),
             &json!({ "reason": reason }),
         )
         .await
@@ -195,10 +194,9 @@ fn decision_path(
     validate_id("space_id", space_id)?;
     validate_id("suggestion_id", suggestion_id)?;
     validate_reason("note", note.unwrap_or_default(), false)?;
-    Ok(format!(
-        "{}/spaces/{space_id}/suggestions/{suggestion_id}/{verb}",
-        base(org_id, app_id)
-    ))
+    Ok(
+        route!("{base}/spaces/{space_id}/suggestions/{suggestion_id}/{verb}", space_id, suggestion_id; base = base(org_id, app_id)?),
+    )
 }
 
 fn note_body(note: Option<&str>) -> Value {

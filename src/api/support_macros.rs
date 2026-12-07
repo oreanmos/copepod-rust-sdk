@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{ListResult, SupportMacro};
@@ -5,7 +6,7 @@ use crate::models::{ListResult, SupportMacro};
 impl CopepodClient {
     /// List support macros for an organization.
     pub async fn list_macros(&self, org_id: &str) -> Result<ListResult<SupportMacro>> {
-        self.get(&format!("api/platform/orgs/{}/support/macros", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/support/macros", org_id))
             .await
     }
 
@@ -16,7 +17,7 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<SupportMacro> {
         self.post(
-            &format!("api/platform/orgs/{}/support/macros", org_id),
+            &route!("api/platform/orgs/{org_id}/support/macros", org_id),
             body,
         )
         .await
@@ -30,7 +31,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<SupportMacro> {
         self.patch(
-            &format!("api/platform/orgs/{}/support/macros/{}", org_id, macro_id),
+            &route!(
+                "api/platform/orgs/{org_id}/support/macros/{macro_id}",
+                org_id,
+                macro_id
+            ),
             body,
         )
         .await
@@ -38,9 +43,10 @@ impl CopepodClient {
 
     /// Delete a support macro.
     pub async fn delete_macro(&self, org_id: &str, macro_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/support/macros/{}",
-            org_id, macro_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/support/macros/{macro_id}",
+            org_id,
+            macro_id
         ))
         .await
     }

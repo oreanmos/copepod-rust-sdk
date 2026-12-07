@@ -5,6 +5,7 @@
 //! `space_not_found`, a role that cannot do the operation is 403
 //! `insufficient_role`.
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -12,29 +13,24 @@ use crate::models::{
     SpaceKind, SpaceMember, SpaceRole, SpaceView, SpaceVisitor, SpaceWithRole,
 };
 
-/// Reject an empty id or one that is not a single URL path segment / header
-/// value, before any network call: no `/`, `\`, `?`, `#`, `%`, whitespace,
-/// control or non-ASCII character, and not `.` or `..`.
+/// Reject an id that is not one plain URL path segment (see [`super::path::validate_segment`]),
+/// and also non-ASCII or whitespace: these ids travel in a header too (`X-Space-Id`).
 pub(crate) fn validate_id(what: &str, value: &str) -> Result<()> {
-    if value.is_empty()
-        || value == "."
-        || value == ".."
-        || value.chars().any(|c| {
-            matches!(c, '/' | '\\' | '?' | '#' | '%')
-                || !c.is_ascii()
-                || c.is_whitespace()
-                || c.is_control()
-        })
-    {
+    super::path::validate_segment(what, value)?;
+    if value.chars().any(|c| !c.is_ascii() || c.is_whitespace()) {
         return Err(CopepodError::InvalidArgument(format!(
-            "{what} must be a non-empty id without slashes or whitespace"
+            "{what} must be ASCII without whitespace"
         )));
     }
     Ok(())
 }
 
-pub(crate) fn base(org_id: &str, app_id: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}")
+pub(crate) fn base(org_id: &str, app_id: &str) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}",
+        org_id,
+        app_id
+    ))
 }
 
 impl CopepodClient {
@@ -59,14 +55,14 @@ impl CopepodClient {
                 "space kind must be private or commons".into(),
             ));
         }
-        self.post(&format!("{}/spaces", base(org_id, app_id)), body)
+        self.post(&format!("{}/spaces", base(org_id, app_id)?), body)
             .await
     }
 
     /// List the caller's live Spaces with the caller's role in each.
     pub async fn list_spaces(&self, org_id: &str, app_id: &str) -> Result<Vec<SpaceWithRole>> {
         let list: ItemsResponse<SpaceWithRole> = self
-            .get(&format!("{}/spaces", base(org_id, app_id)))
+            .get(&format!("{}/spaces", base(org_id, app_id)?))
             .await?;
         Ok(list.items)
     }
@@ -80,7 +76,7 @@ impl CopepodClient {
         space_id: &str,
     ) -> Result<SpaceWithRole> {
         validate_id("space_id", space_id)?;
-        self.get(&format!("{}/spaces/{space_id}", base(org_id, app_id)))
+        self.get(&route!("{base}/spaces/{space_id}", space_id; base = base(org_id, app_id)?))
             .await
     }
 
@@ -98,7 +94,7 @@ impl CopepodClient {
     ) -> Result<SpaceView> {
         validate_id("space_id", space_id)?;
         let value: serde_json::Value = self
-            .get(&format!("{}/spaces/{space_id}", base(org_id, app_id)))
+            .get(&route!("{base}/spaces/{space_id}", space_id; base = base(org_id, app_id)?))
             .await?;
         if value.get("role").is_some_and(|role| !role.is_null()) {
             Ok(SpaceView::Member(serde_json::from_value::<SpaceWithRole>(
@@ -126,7 +122,7 @@ impl CopepodClient {
             ));
         }
         self.patch(
-            &format!("{}/spaces/{space_id}", base(org_id, app_id)),
+            &route!("{base}/spaces/{space_id}", space_id; base = base(org_id, app_id)?),
             &serde_json::json!({ "name": name }),
         )
         .await
@@ -135,7 +131,7 @@ impl CopepodClient {
     /// Delete a Space (owner only). It stops resolving at once.
     pub async fn delete_space(&self, org_id: &str, app_id: &str, space_id: &str) -> Result<()> {
         validate_id("space_id", space_id)?;
-        self.delete(&format!("{}/spaces/{space_id}", base(org_id, app_id)))
+        self.delete(&route!("{base}/spaces/{space_id}", space_id; base = base(org_id, app_id)?))
             .await
     }
 
@@ -148,10 +144,9 @@ impl CopepodClient {
     ) -> Result<Vec<SpaceMember>> {
         validate_id("space_id", space_id)?;
         let list: ItemsResponse<SpaceMember> = self
-            .get(&format!(
-                "{}/spaces/{space_id}/members",
-                base(org_id, app_id)
-            ))
+            .get(
+                &route!("{base}/spaces/{space_id}/members", space_id; base = base(org_id, app_id)?),
+            )
             .await?;
         Ok(list.items)
     }
@@ -169,10 +164,7 @@ impl CopepodClient {
         validate_id("space_id", space_id)?;
         validate_id("user_id", user_id)?;
         self.patch(
-            &format!(
-                "{}/spaces/{space_id}/members/{user_id}",
-                base(org_id, app_id)
-            ),
+            &route!("{base}/spaces/{space_id}/members/{user_id}", space_id, user_id; base = base(org_id, app_id)?),
             &serde_json::json!({ "role": role }),
         )
         .await
@@ -189,10 +181,7 @@ impl CopepodClient {
     ) -> Result<()> {
         validate_id("space_id", space_id)?;
         validate_id("user_id", user_id)?;
-        self.delete(&format!(
-            "{}/spaces/{space_id}/members/{user_id}",
-            base(org_id, app_id)
-        ))
+        self.delete(&route!("{base}/spaces/{space_id}/members/{user_id}", space_id, user_id; base = base(org_id, app_id)?))
         .await
     }
 
@@ -222,7 +211,7 @@ impl CopepodClient {
             ));
         }
         self.post(
-            &format!("{}/spaces/{space_id}/invites", base(org_id, app_id)),
+            &route!("{base}/spaces/{space_id}/invites", space_id; base = base(org_id, app_id)?),
             body,
         )
         .await
@@ -237,10 +226,9 @@ impl CopepodClient {
     ) -> Result<Vec<SpaceInvite>> {
         validate_id("space_id", space_id)?;
         let list: ItemsResponse<SpaceInvite> = self
-            .get(&format!(
-                "{}/spaces/{space_id}/invites",
-                base(org_id, app_id)
-            ))
+            .get(
+                &route!("{base}/spaces/{space_id}/invites", space_id; base = base(org_id, app_id)?),
+            )
             .await?;
         Ok(list.items)
     }
@@ -255,10 +243,7 @@ impl CopepodClient {
     ) -> Result<()> {
         validate_id("space_id", space_id)?;
         validate_id("invite_id", invite_id)?;
-        self.delete(&format!(
-            "{}/spaces/{space_id}/invites/{invite_id}",
-            base(org_id, app_id)
-        ))
+        self.delete(&route!("{base}/spaces/{space_id}/invites/{invite_id}", space_id, invite_id; base = base(org_id, app_id)?))
         .await
     }
 
@@ -279,7 +264,7 @@ impl CopepodClient {
             ));
         }
         self.post(
-            &format!("{}/space-invites/accept", base(org_id, app_id)),
+            &format!("{}/space-invites/accept", base(org_id, app_id)?),
             &serde_json::json!({ "token": token }),
         )
         .await
@@ -301,7 +286,7 @@ impl CopepodClient {
             ));
         }
         self.post_public(
-            &format!("{}/space-invites/preview", base(org_id, app_id)),
+            &format!("{}/space-invites/preview", base(org_id, app_id)?),
             &serde_json::json!({ "token": token }),
         )
         .await

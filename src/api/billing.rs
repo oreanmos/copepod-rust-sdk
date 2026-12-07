@@ -1,6 +1,7 @@
 use reqwest::Method;
 use serde_json::Value;
 
+use crate::api::path::{route, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -15,7 +16,7 @@ use crate::models::{
 impl CopepodClient {
     /// Get billing/subscription status for an organization.
     pub async fn get_billing_status(&self, org_id: &str) -> Result<Subscription> {
-        self.get(&format!("api/platform/orgs/{}/billing", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/billing", org_id))
             .await
     }
 
@@ -26,7 +27,7 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<CheckoutSession> {
         self.post(
-            &format!("api/platform/orgs/{}/billing/checkout", org_id),
+            &route!("api/platform/orgs/{org_id}/billing/checkout", org_id),
             body,
         )
         .await
@@ -34,20 +35,23 @@ impl CopepodClient {
 
     /// List available plans for an organization.
     pub async fn list_plans(&self, org_id: &str) -> Result<Vec<Plan>> {
-        self.get(&format!("api/platform/orgs/{}/billing/plans", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/billing/plans", org_id))
             .await
     }
 
     /// Update the plan for a subscription.
     pub async fn update_plan(&self, org_id: &str, body: &impl serde::Serialize) -> Result<Value> {
-        self.put(&format!("api/platform/orgs/{}/billing/plan", org_id), body)
-            .await
+        self.put(
+            &route!("api/platform/orgs/{org_id}/billing/plan", org_id),
+            body,
+        )
+        .await
     }
 
     /// Cancel the subscription for an organization.
     pub async fn cancel_subscription(&self, org_id: &str) -> Result<()> {
         self.post_empty(
-            &format!("api/platform/orgs/{}/billing/cancel", org_id),
+            &route!("api/platform/orgs/{org_id}/billing/cancel", org_id),
             &serde_json::json!({}),
         )
         .await
@@ -55,13 +59,16 @@ impl CopepodClient {
 
     /// List payment history for an organization.
     pub async fn list_payments(&self, org_id: &str) -> Result<Value> {
-        self.get(&format!("api/platform/orgs/{}/billing/payments", org_id))
-            .await
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/billing/payments",
+            org_id
+        ))
+        .await
     }
 
     /// Get usage metrics for an organization.
     pub async fn get_usage(&self, org_id: &str) -> Result<Value> {
-        self.get(&format!("api/platform/orgs/{}/usage", org_id))
+        self.get(&route!("api/platform/orgs/{org_id}/usage", org_id))
             .await
     }
 
@@ -72,7 +79,7 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Value> {
         self.put(
-            &format!("api/platform/orgs/{}/billing/entitlements", org_id),
+            &route!("api/platform/orgs/{org_id}/billing/entitlements", org_id),
             body,
         )
         .await
@@ -84,8 +91,10 @@ impl CopepodClient {
         org_id: &str,
         app_id: &str,
     ) -> Result<AppBillingCatalog> {
-        self.get_public(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/billing/catalog"
+        self.get_public(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/billing/catalog",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -96,8 +105,10 @@ impl CopepodClient {
         org_id: &str,
         app_id: &str,
     ) -> Result<AppBillingSettings> {
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/billing/settings"
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/billing/settings",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -115,7 +126,11 @@ impl CopepodClient {
         body: &impl BillingSettingsBody,
     ) -> Result<AppBillingSettings> {
         self.put(
-            &format!("api/platform/orgs/{org_id}/apps/{app_id}/billing/settings"),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/billing/settings",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -127,8 +142,10 @@ impl CopepodClient {
         org_id: &str,
         app_id: &str,
     ) -> Result<Vec<DiscountCampaign>> {
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts"
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -141,7 +158,11 @@ impl CopepodClient {
         body: &DiscountCampaignInput,
     ) -> Result<DiscountCampaign> {
         self.post(
-            &format!("api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts"),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -156,7 +177,12 @@ impl CopepodClient {
         body: &DiscountCampaignInput,
     ) -> Result<DiscountCampaign> {
         self.put(
-            &format!("api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts/{campaign_id}"),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts/{campaign_id}",
+                org_id,
+                app_id,
+                campaign_id
+            ),
             body,
         )
         .await
@@ -172,8 +198,11 @@ impl CopepodClient {
         let resp = self
             .auth_request(
                 Method::DELETE,
-                &format!(
-                    "api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts/{campaign_id}"
+                &route!(
+                    "api/platform/orgs/{org_id}/apps/{app_id}/billing/discounts/{campaign_id}",
+                    org_id,
+                    app_id,
+                    campaign_id
                 ),
             )
             .await?
@@ -190,7 +219,11 @@ impl CopepodClient {
         body: &BillingIntentCreate,
     ) -> Result<BillingIntentResponse> {
         self.post_public(
-            &format!("api/platform/orgs/{org_id}/apps/{app_id}/billing/intents"),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/billing/intents",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -219,7 +252,11 @@ impl CopepodClient {
         let response = self
             .request(
                 Method::POST,
-                &format!("api/platform/orgs/{org_id}/apps/{app_id}/billing/intents/recoverable"),
+                &route!(
+                    "api/platform/orgs/{org_id}/apps/{app_id}/billing/intents/recoverable",
+                    org_id,
+                    app_id
+                ),
             )
             .header("Idempotency-Key", idempotency_key)
             .json(body)
@@ -235,8 +272,11 @@ impl CopepodClient {
         app_id: &str,
         intent_id: &str,
     ) -> Result<BillingIntentResponse> {
-        self.get_public(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/billing/intents/{intent_id}"
+        self.get_public(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/billing/intents/{intent_id}",
+            org_id,
+            app_id,
+            intent_id
         ))
         .await
     }
@@ -250,8 +290,11 @@ impl CopepodClient {
         body: &BillingIntentCheckoutRequest,
     ) -> Result<BillingIntentCheckoutResponse> {
         self.post_public(
-            &format!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/billing/intents/{intent_id}/checkout"
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/billing/intents/{intent_id}/checkout",
+                org_id,
+                app_id,
+                intent_id
             ),
             body,
         )
@@ -270,9 +313,7 @@ impl CopepodClient {
             consent.validate()?;
         }
         self.post_public(
-            &format!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/register-with-billing-intent"
-            ),
+            &route!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/register-with-billing-intent", org_id, app_id, collection),
             body,
         )
         .await
@@ -286,8 +327,14 @@ impl CopepodClient {
         collection: &str,
         target_plan: &str,
     ) -> Result<AppPlanChangePreview> {
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change-preview?target_plan={target_plan}"
+        self.get(&with_query(
+            route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change-preview",
+                org_id,
+                app_id,
+                collection
+            ),
+            &[("target_plan", target_plan)],
         ))
         .await
     }
@@ -307,8 +354,11 @@ impl CopepodClient {
         body: &AppPlanChangeRequest,
     ) -> Result<AppPlanChangeResponse> {
         self.post(
-            &format!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change"
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change",
+                org_id,
+                app_id,
+                collection
             ),
             body,
         )
@@ -325,9 +375,7 @@ impl CopepodClient {
         let resp = self
             .auth_request(
                 Method::DELETE,
-                &format!(
-                    "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change"
-                ),
+                &route!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change", org_id, app_id, collection),
             )
             .await?
             .send()
@@ -343,8 +391,11 @@ impl CopepodClient {
         collection: &str,
     ) -> Result<Value> {
         self.post(
-            &format!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/cancel"
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/cancel",
+                org_id,
+                app_id,
+                collection
             ),
             &serde_json::json!({}),
         )
@@ -358,8 +409,11 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> Result<AiUsageStatus> {
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai-usage"
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai-usage",
+            org_id,
+            app_id,
+            collection
         ))
         .await
     }
@@ -373,8 +427,11 @@ impl CopepodClient {
         body: &AiUsageCheckRequest,
     ) -> Result<AiUsageCheckResponse> {
         self.post(
-            &format!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai-usage/check"
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai-usage/check",
+                org_id,
+                app_id,
+                collection
             ),
             body,
         )
@@ -390,8 +447,11 @@ impl CopepodClient {
         body: &AiUsageReportRequest,
     ) -> Result<AiUsageReportResponse> {
         self.post(
-            &format!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai-usage/report"
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/ai-usage/report",
+                org_id,
+                app_id,
+                collection
             ),
             body,
         )

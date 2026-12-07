@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{AppRole, ListResult, UserRole};
@@ -5,9 +6,10 @@ use crate::models::{AppRole, ListResult, UserRole};
 impl CopepodClient {
     /// List roles for an app.
     pub async fn list_roles(&self, org_id: &str, app_id: &str) -> Result<ListResult<AppRole>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/roles",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/roles",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -20,7 +22,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<AppRole> {
         self.post(
-            &format!("api/platform/orgs/{}/apps/{}/roles", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/roles",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -35,9 +41,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<AppRole> {
         self.patch(
-            &format!(
-                "api/platform/orgs/{}/apps/{}/roles/{}",
-                org_id, app_id, role_id
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/roles/{role_id}",
+                org_id,
+                app_id,
+                role_id
             ),
             body,
         )
@@ -46,9 +54,11 @@ impl CopepodClient {
 
     /// Delete a role.
     pub async fn delete_role(&self, org_id: &str, app_id: &str, role_id: &str) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/apps/{}/roles/{}",
-            org_id, app_id, role_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/roles/{role_id}",
+            org_id,
+            app_id,
+            role_id
         ))
         .await
     }
@@ -60,9 +70,11 @@ impl CopepodClient {
         app_id: &str,
         user_id: &str,
     ) -> Result<ListResult<UserRole>> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/users/{}/roles",
-            org_id, app_id, user_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}/roles",
+            org_id,
+            app_id,
+            user_id
         ))
         .await
     }
@@ -76,9 +88,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<UserRole> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/apps/{}/users/{}/roles",
-                org_id, app_id, user_id
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}/roles",
+                org_id,
+                app_id,
+                user_id
             ),
             body,
         )
@@ -93,9 +107,12 @@ impl CopepodClient {
         user_id: &str,
         role_id: &str,
     ) -> Result<()> {
-        self.delete(&format!(
-            "api/platform/orgs/{}/apps/{}/users/{}/roles/{}",
-            org_id, app_id, user_id, role_id
+        self.delete(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}/roles/{role_id}",
+            org_id,
+            app_id,
+            user_id,
+            role_id
         ))
         .await
     }

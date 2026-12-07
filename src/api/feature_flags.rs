@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{FeatureFlag, ItemsResponse};
@@ -5,7 +6,7 @@ use crate::models::{FeatureFlag, ItemsResponse};
 impl CopepodClient {
     /// List feature flags for an app.
     pub async fn list_flags(&self, app_id: &str) -> Result<ItemsResponse<FeatureFlag>> {
-        self.get(&format!("api/platform/apps/{}/flags", app_id))
+        self.get(&route!("api/platform/apps/{app_id}/flags", app_id))
             .await
     }
 
@@ -15,7 +16,7 @@ impl CopepodClient {
         app_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<FeatureFlag> {
-        self.post(&format!("api/platform/apps/{}/flags", app_id), body)
+        self.post(&route!("api/platform/apps/{app_id}/flags", app_id), body)
             .await
     }
 
@@ -27,7 +28,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<FeatureFlag> {
         self.patch(
-            &format!("api/platform/apps/{}/flags/{}", app_id, flag_id),
+            &route!(
+                "api/platform/apps/{app_id}/flags/{flag_id}",
+                app_id,
+                flag_id
+            ),
             body,
         )
         .await
@@ -35,7 +40,11 @@ impl CopepodClient {
 
     /// Delete a feature flag.
     pub async fn delete_flag(&self, app_id: &str, flag_id: &str) -> Result<()> {
-        self.delete(&format!("api/platform/apps/{}/flags/{}", app_id, flag_id))
-            .await
+        self.delete(&route!(
+            "api/platform/apps/{app_id}/flags/{flag_id}",
+            app_id,
+            flag_id
+        ))
+        .await
     }
 }

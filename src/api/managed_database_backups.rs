@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -12,8 +13,10 @@ impl CopepodClient {
         org_id: &str,
         deployment_id: &str,
     ) -> Result<ManagedDatabaseBackupsResponse> {
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/databases/{deployment_id}/backups"
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/databases/{deployment_id}/backups",
+            org_id,
+            deployment_id
         ))
         .await
     }
@@ -26,7 +29,11 @@ impl CopepodClient {
         request: &TriggerDatabaseBackupRequest,
     ) -> Result<VolumeBackup> {
         self.post(
-            &format!("api/platform/orgs/{org_id}/databases/{deployment_id}/backups"),
+            &route!(
+                "api/platform/orgs/{org_id}/databases/{deployment_id}/backups",
+                org_id,
+                deployment_id
+            ),
             request,
         )
         .await
@@ -41,8 +48,11 @@ impl CopepodClient {
         request: &RestoreDatabaseBackupRequest,
     ) -> Result<ManagedDatabaseRestoreJob> {
         self.post(
-            &format!(
-                "api/platform/orgs/{org_id}/databases/{deployment_id}/backups/{backup_id}/restore"
+            &route!(
+                "api/platform/orgs/{org_id}/databases/{deployment_id}/backups/{backup_id}/restore",
+                org_id,
+                deployment_id,
+                backup_id
             ),
             request,
         )
@@ -59,8 +69,11 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 reqwest::Method::DELETE,
-                &format!(
-                    "api/platform/orgs/{org_id}/databases/{deployment_id}/backups/{backup_id}"
+                &route!(
+                    "api/platform/orgs/{org_id}/databases/{deployment_id}/backups/{backup_id}",
+                    org_id,
+                    deployment_id,
+                    backup_id
                 ),
             )
             .await?

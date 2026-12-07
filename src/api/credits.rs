@@ -1,6 +1,7 @@
 //! The credit ledger of the signed-in app user (`me/credits*`). One ledger
 //! covers hosted AI and metered connectors. App-user bearer token.
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -8,8 +9,13 @@ use crate::models::{
     CreditStatus,
 };
 
-fn base(org_id: &str, app_id: &str, collection: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/credits")
+fn base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/credits",
+        org_id,
+        app_id,
+        collection
+    ))
 }
 
 fn validate_kind(kind: &str) -> Result<()> {
@@ -34,7 +40,7 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> Result<CreditStatus> {
-        self.get(&base(org_id, app_id, collection)).await
+        self.get(&base(org_id, app_id, collection)?).await
     }
 
     /// Check that enough credits are left before spending.
@@ -54,7 +60,7 @@ impl CopepodClient {
         };
         validate_kind(&body.kind)?;
         self.post(
-            &format!("{}/check", base(org_id, app_id, collection)),
+            &format!("{}/check", base(org_id, app_id, collection)?),
             &body,
         )
         .await
@@ -82,7 +88,7 @@ impl CopepodClient {
             ));
         }
         self.post(
-            &format!("{}/report", base(org_id, app_id, collection)),
+            &format!("{}/report", base(org_id, app_id, collection)?),
             &body,
         )
         .await

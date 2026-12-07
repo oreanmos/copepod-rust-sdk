@@ -1,5 +1,6 @@
 use reqwest::Method;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
@@ -32,7 +33,11 @@ impl CopepodClient {
         validate_app_scope(org_id, app_id)?;
         validate_idempotency_key(idempotency_key)?;
         validate_email_request(request)?;
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/email/send");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/email/send",
+            org_id,
+            app_id
+        );
         let request = self
             .api_key_request(Method::POST, &path)?
             .header("Idempotency-Key", idempotency_key)
@@ -51,7 +56,7 @@ impl CopepodClient {
     ) -> Result<EmailDeliveryStatusResponse> {
         validate_app_scope(org_id, app_id)?;
         validate_resource_id("delivery ID", delivery_id)?;
-        let path = delivery_path(org_id, app_id, delivery_id);
+        let path = delivery_path(org_id, app_id, delivery_id)?;
         let request = self.api_key_request(Method::GET, &path)?;
         let response = request.send().await?;
         Self::handle_response_pub(response).await
@@ -76,7 +81,11 @@ impl CopepodClient {
             validate_resource_id("delivery ID", delivery_id)?;
         }
 
-        let path = format!("api/platform/orgs/{org_id}/apps/{app_id}/email/deliveries/status");
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/email/deliveries/status",
+            org_id,
+            app_id
+        );
         let request = EmailDeliveryStatusBatchRequest {
             delivery_ids: delivery_ids.to_vec(),
         };
@@ -117,15 +126,20 @@ impl CopepodClient {
     ) -> Result<EmailDeliveryStatusResponse> {
         validate_app_scope(org_id, app_id)?;
         validate_resource_id("delivery ID", delivery_id)?;
-        let path = format!("{}/{action}", delivery_path(org_id, app_id, delivery_id));
+        let path = format!("{}/{action}", delivery_path(org_id, app_id, delivery_id)?);
         let request = self.api_key_request(Method::POST, &path)?;
         let response = request.send().await?;
         Self::handle_response_pub(response).await
     }
 }
 
-fn delivery_path(org_id: &str, app_id: &str, delivery_id: &str) -> String {
-    format!("api/platform/orgs/{org_id}/apps/{app_id}/email/deliveries/{delivery_id}")
+fn delivery_path(org_id: &str, app_id: &str, delivery_id: &str) -> Result<String> {
+    Ok(route!(
+        "api/platform/orgs/{org_id}/apps/{app_id}/email/deliveries/{delivery_id}",
+        org_id,
+        app_id,
+        delivery_id
+    ))
 }
 
 fn validate_idempotency_key(key: &str) -> Result<()> {
@@ -146,6 +160,7 @@ pub(crate) fn validate_app_scope(org_id: &str, app_id: &str) -> Result<()> {
 }
 
 pub(crate) fn validate_resource_id(label: &str, value: &str) -> Result<()> {
+    crate::api::path::validate_segment(label, value)?;
     let valid_length = (1..=MAX_RESOURCE_ID_BYTES).contains(&value.len());
     let path_safe = value
         .bytes()

@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{ListResult, Plan};
@@ -19,13 +20,13 @@ impl CopepodClient {
         plan_id: &str,
         body: &impl serde::Serialize,
     ) -> Result<Plan> {
-        self.patch(&format!("api/platform/plans/{}", plan_id), body)
+        self.patch(&route!("api/platform/plans/{plan_id}", plan_id), body)
             .await
     }
 
     /// Delete a plan (admin).
     pub async fn delete_plan(&self, plan_id: &str) -> Result<()> {
-        self.delete(&format!("api/platform/plans/{}", plan_id))
+        self.delete(&route!("api/platform/plans/{plan_id}", plan_id))
             .await
     }
 }

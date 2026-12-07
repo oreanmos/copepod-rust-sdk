@@ -1,5 +1,7 @@
 use reqwest::Method;
 
+use crate::api::path::route;
+
 use crate::error::Result;
 use crate::{
     CopepodClient, CopepodError, MeBillingSummary, MeCheckoutRequest, MeCheckoutResponse,
@@ -37,8 +39,11 @@ impl CopepodClient {
         body: &MeTrialStartRequest,
     ) -> Result<MeTrialStartResponse> {
         self.post(
-            &format!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/trial"
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/trial",
+                org_id,
+                app_id,
+                collection
             ),
             body,
         )
@@ -90,9 +95,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::POST,
-                &format!(
-                    "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/checkout"
-                ),
+                &route!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/checkout", org_id, app_id, collection),
             )
             .await?
             .header("Idempotency-Key", idempotency_key)
@@ -114,8 +117,11 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> Result<MeBillingSummary> {
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing"
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing",
+            org_id,
+            app_id,
+            collection
         ))
         .await
     }
@@ -156,8 +162,11 @@ impl CopepodClient {
         } else {
             format!("?{}", params.join("&"))
         };
-        self.get(&format!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/receipts{query}"
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/receipts{query}",
+            org_id,
+            app_id,
+            collection
         ))
         .await
     }
@@ -188,9 +197,7 @@ impl CopepodClient {
         let resp = self
             .auth_request(
                 Method::GET,
-                &format!(
-                    "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/receipts/{receipt_id}"
-                ),
+                &route!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/receipts/{receipt_id}", org_id, app_id, collection, receipt_id),
             )
             .await?
             .send()
@@ -233,9 +240,7 @@ impl CopepodClient {
         let response = self
             .auth_request(
                 Method::POST,
-                &format!(
-                    "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/payment-recovery"
-                ),
+                &route!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/payment-recovery", org_id, app_id, collection),
             )
             .await?
             .header("Idempotency-Key", idempotency_key)

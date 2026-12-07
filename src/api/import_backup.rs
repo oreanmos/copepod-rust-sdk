@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -16,9 +17,10 @@ impl CopepodClient {
         app_id: &str,
         file: Vec<u8>,
     ) -> Result<ImportDiscoverResponse> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/import/discover",
-            org_id, app_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/import/discover",
+            org_id,
+            app_id
         );
         let resp = self
             .auth_request(reqwest::Method::POST, &path)
@@ -38,9 +40,10 @@ impl CopepodClient {
         body: &ImportExecuteRequest,
     ) -> Result<ImportExecuteResponse> {
         self.post(
-            &format!(
-                "api/platform/orgs/{}/apps/{}/import/execute",
-                org_id, app_id
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/import/execute",
+                org_id,
+                app_id
             ),
             body,
         )
@@ -55,7 +58,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<serde_json::Value> {
         self.post(
-            &format!("api/platform/orgs/{}/apps/{}/backup", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/backup",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -63,18 +70,20 @@ impl CopepodClient {
 
     /// List available backups for an app.
     pub async fn list_backups(&self, org_id: &str, app_id: &str) -> Result<BackupStatus> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/backups",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/backups",
+            org_id,
+            app_id
         ))
         .await
     }
 
     /// Read the recurring backup protection policy for an app.
     pub async fn get_backup_policy(&self, org_id: &str, app_id: &str) -> Result<AppBackupPolicy> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/backup-policy",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/backup-policy",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -87,7 +96,11 @@ impl CopepodClient {
         body: &AppBackupPolicy,
     ) -> Result<AppBackupPolicy> {
         self.patch(
-            &format!("api/platform/orgs/{}/apps/{}/backup-policy", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/backup-policy",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await
@@ -95,9 +108,10 @@ impl CopepodClient {
 
     /// Read exact-destination recovery protection health for an app.
     pub async fn get_backup_health(&self, org_id: &str, app_id: &str) -> Result<AppBackupHealth> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/backup-health",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/backup-health",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -110,7 +124,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<serde_json::Value> {
         self.post(
-            &format!("api/platform/orgs/{}/apps/{}/restore", org_id, app_id),
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/restore",
+                org_id,
+                app_id
+            ),
             body,
         )
         .await

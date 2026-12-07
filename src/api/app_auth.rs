@@ -1,3 +1,4 @@
+use crate::api::path::route;
 use crate::auth::TokenPair;
 use crate::client::CopepodClient;
 use crate::error::Result;
@@ -14,9 +15,11 @@ impl CopepodClient {
         identity: &str,
         password: &str,
     ) -> Result<AppLoginResult> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/auth-with-password",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/auth-with-password",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "identity": identity, "password": password });
         let raw: serde_json::Value = self.post_raw(&path, &body).await?;
@@ -56,9 +59,11 @@ impl CopepodClient {
         collection: &str,
         body: &impl serde::Serialize,
     ) -> Result<AppRegisterResponse> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/register",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/register",
+            org_id,
+            app_id,
+            collection
         );
         self.post(&path, body).await
     }
@@ -76,9 +81,11 @@ impl CopepodClient {
             .await
             .ok_or_else(|| crate::error::CopepodError::Auth("No token to refresh".into()))?;
 
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/auth-refresh",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/auth-refresh",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "refresh_token": pair.refresh_token });
         let resp: AuthResponse = self.post(&path, &body).await?;
@@ -100,9 +107,11 @@ impl CopepodClient {
         collection: &str,
         email: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/request-verification",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/request-verification",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "email": email });
         self.post_empty(&path, &body).await
@@ -116,9 +125,11 @@ impl CopepodClient {
         collection: &str,
         token: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/confirm-verification",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/confirm-verification",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "token": token });
         self.post_empty(&path, &body).await
@@ -132,9 +143,11 @@ impl CopepodClient {
         collection: &str,
         email: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/request-password-reset",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/request-password-reset",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "email": email });
         self.post_empty(&path, &body).await
@@ -149,9 +162,11 @@ impl CopepodClient {
         token: &str,
         password: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/confirm-password-reset",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/confirm-password-reset",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "token": token, "password": password });
         self.post_empty(&path, &body).await
@@ -165,9 +180,11 @@ impl CopepodClient {
         collection: &str,
         new_email: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/request-email-change",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/request-email-change",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "new_email": new_email });
         self.post_empty(&path, &body).await
@@ -181,9 +198,11 @@ impl CopepodClient {
         collection: &str,
         token: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/confirm-email-change",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/confirm-email-change",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "token": token });
         self.post_empty(&path, &body).await
@@ -196,9 +215,11 @@ impl CopepodClient {
         app_id: &str,
         collection: &str,
     ) -> Result<crate::models::auth::MfaEnrollResponse> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/mfa/enroll",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/mfa/enroll",
+            org_id,
+            app_id,
+            collection
         );
         self.post(&path, &serde_json::json!({})).await
     }
@@ -211,9 +232,11 @@ impl CopepodClient {
         collection: &str,
         code: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/mfa/confirm-enroll",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/mfa/confirm-enroll",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "code": code });
         self.post_empty(&path, &body).await
@@ -227,9 +250,11 @@ impl CopepodClient {
         collection: &str,
         code: &str,
     ) -> Result<()> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/mfa/disable",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/mfa/disable",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "code": code });
         self.post_empty(&path, &body).await
@@ -244,9 +269,11 @@ impl CopepodClient {
         mfa_token: &str,
         code: &str,
     ) -> Result<AuthResponse> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/mfa/verify",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/mfa/verify",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "mfa_token": mfa_token, "code": code });
         self.post(&path, &body).await
@@ -261,9 +288,11 @@ impl CopepodClient {
         mfa_token: &str,
         recovery_code: &str,
     ) -> Result<AuthResponse> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/mfa/recovery",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/mfa/recovery",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "mfa_token": mfa_token, "recovery_code": recovery_code });
         self.post(&path, &body).await
@@ -289,9 +318,11 @@ impl CopepodClient {
                 "erasure_token is required".into(),
             ));
         }
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/erase",
-            org_id, app_id, collection
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/erase",
+            org_id,
+            app_id,
+            collection
         );
         let body = serde_json::json!({ "erasure_token": erasure_token, "confirm": true });
         self.post_public(&path, &body).await
@@ -306,9 +337,12 @@ impl CopepodClient {
         user_id: &str,
         password: &str,
     ) -> Result<serde_json::Value> {
-        let path = format!(
-            "api/platform/orgs/{}/apps/{}/auth/{}/{}/set-password",
-            org_id, app_id, collection, user_id
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/{user_id}/set-password",
+            org_id,
+            app_id,
+            collection,
+            user_id
         );
         let body = serde_json::json!({ "password": password });
         self.post(&path, &body).await

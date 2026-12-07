@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::ActionEntry;
@@ -12,9 +13,10 @@ impl CopepodClient {
 
     /// Get the action permission matrix for an app.
     pub async fn get_action_matrix(&self, org_id: &str, app_id: &str) -> Result<Value> {
-        self.get(&format!(
-            "api/platform/orgs/{}/apps/{}/actions/matrix",
-            org_id, app_id
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/actions/matrix",
+            org_id,
+            app_id
         ))
         .await
     }
@@ -28,9 +30,11 @@ impl CopepodClient {
         body: &impl serde::Serialize,
     ) -> Result<Value> {
         self.put(
-            &format!(
-                "api/platform/orgs/{}/apps/{}/actions/matrix/{}",
-                org_id, app_id, action_key
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/actions/matrix/{action_key}",
+                org_id,
+                app_id,
+                action_key
             ),
             body,
         )

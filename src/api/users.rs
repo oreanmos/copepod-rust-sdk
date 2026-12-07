@@ -1,5 +1,6 @@
 use serde_json::Value;
 
+use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{ListResult, User};
@@ -12,7 +13,7 @@ impl CopepodClient {
 
     /// Get a platform user by ID.
     pub async fn get_user(&self, id: &str) -> Result<User> {
-        self.get(&format!("api/platform/users/{}", id)).await
+        self.get(&route!("api/platform/users/{id}", id)).await
     }
 
     /// Create a new platform user.
@@ -22,13 +23,13 @@ impl CopepodClient {
 
     /// Update a platform user.
     pub async fn update_user(&self, id: &str, body: &impl serde::Serialize) -> Result<User> {
-        self.patch(&format!("api/platform/users/{}", id), body)
+        self.patch(&route!("api/platform/users/{id}", id), body)
             .await
     }
 
     /// Reset a platform user's password (admin).
     pub async fn reset_password(&self, id: &str, body: &impl serde::Serialize) -> Result<Value> {
-        self.post(&format!("api/platform/users/{}/reset-password", id), body)
+        self.post(&route!("api/platform/users/{id}/reset-password", id), body)
             .await
     }
 }
