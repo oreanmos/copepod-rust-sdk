@@ -1,19 +1,39 @@
 # Ids in request paths are validated client-side
 
-Every id the SDK puts into a URL path (`org_id`, `app_id`, `collection`, `space_id`, `user_id`,
-`record_id`, ... and the ids of every other resource) must be one plain path segment. A value that
-is empty, is `.` or `..`, or holds `/`, `\`, `?`, `#`, `%`, whitespace, a control or a non-ASCII
-character is refused with `CopepodError::InvalidArgument` before any request: nothing is sent.
+Every caller-supplied value the SDK puts into a URL path is checked or encoded before any request.
+A refused value returns `CopepodError::InvalidArgument` and nothing is sent.
 
-Without the check, an id such as `..\..\x` is resolved by the URL parser outside the intended route
-(`/apps/{app}`) and reaches another endpoint with the caller's credentials. UUIDs, slugs and ids
-with `-`, `_`, `.` or `:` (`my-org`, `my_app.v2`, `org:1`) pass. Some modules apply a stricter rule on
-top (for example the owner-audience and email ids accept only ASCII letters, digits, `-` and `_`).
+## Ids and filenames: one plain segment
 
-Builders that defer the request (`records(org, app, collection)` and the scoped clients) report the
-error from the call that sends (`list`, `get_one`, ...). Free-form keys that may legitimately hold
-several segments (cache key, signed-file key, feature key, environment-variable key, filenames) are
-not ids and keep their own handling.
+`org_id`, `app_id`, `collection`, `record_id`, `space_id`, `user_id`, filenames and every other
+resource id must be one path segment: not empty, not `.` or `..`, and holding none of `/`, `\`, `?`,
+`#`, `%` or a control character. Without the check an id such as `..\..\x` is resolved by the URL
+parser outside the intended route (`/apps/{app}`) and reaches another endpoint with the caller's
+credentials. UUIDs, slugs and ids with `-`, `_`, `.` or `:` (`my-org`, `my_app.v2`, `org:1`) pass.
+Spaces and non-ASCII characters are allowed and reach the server percent-encoded (`my note` is
+sent as `my%20note`). Space ids are stricter (ASCII, no whitespace) because they also travel in the
+`X-Space-Id` header, and some modules (owner-audience, email) accept only ASCII letters, digits, `-`
+and `_`.
 
-Inside the crate every path is built with the `route!` macro in `src/api/path.rs`, which checks each
-id it interpolates with the same rule (`validate_segment`).
+## Free-form keys: encoded as one segment
+
+The cache key, the feature key (`delete_feature_definition`, `patch_feature_definition`,
+`cancel_subscription_addon`) and the environment-variable key may hold any text on the server. They
+are percent-encoded as one segment (everything but `A-Za-z0-9-._~`, so `/` becomes `%2F` and `%`
+becomes `%25`); only an empty key, `.` and `..` are refused. The signed-file key of `get_signed_file`
+keeps its `/` (`app/posts/rec/photo.jpg`) and each part is validated like an id.
+
+## Query values
+
+Query values (`subject_type`, `subject_id`, `target_plan`, `plan_id`, the OAuth `code` and `state`)
+never enter the path: they are form-encoded into the query string, so `&`, `=`, `+` and `/` stay
+inside their value. `subject_type` and `subject_id` are also checked like ids.
+
+## Builders and not covered
+
+`records(org, app, collection)` and the scoped clients report the error from the call that sends
+(`list`, `get_one`, ...). Not covered yet: `ai_gateway_base_url` returns a bare `String` for an
+external client and sends nothing itself, so its ids are not checked.
+
+Inside the crate every path is built with the `route!` macro in `src/api/path.rs`; a test scans
+`src/` and fails on any placeholder that is neither checked, encoded nor an approved constant.

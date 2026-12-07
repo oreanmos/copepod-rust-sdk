@@ -39,7 +39,8 @@ fn files_path(
         org_id,
         app_id,
         collection,
-        record_id
+        record_id,
+        name
     ))
 }
 

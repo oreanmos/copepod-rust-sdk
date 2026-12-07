@@ -1,6 +1,6 @@
 //! SDK client methods for the plan-addon framework.
 
-use crate::api::path::route;
+use crate::api::path::{encode_segment, route, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -26,7 +26,7 @@ impl CopepodClient {
             app_id
         );
         if let Some(pid) = plan_id {
-            path.push_str(&format!("?plan_id={pid}"));
+            path = with_query(path, &[("plan_id", pid)]);
         }
         self.get(&path).await
     }
@@ -43,8 +43,7 @@ impl CopepodClient {
             &route!(
                 "api/platform/orgs/{org_id}/apps/{app_id}/features/{key}",
                 org_id,
-                app_id
-            ),
+                app_id; key = encode_segment("key", key)?),
             patch,
         )
         .await
@@ -112,8 +111,7 @@ impl CopepodClient {
         self.delete(&route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons/{feature_key}",
             org_id,
-            app_id
-        ))
-        .await
+            app_id; feature_key = encode_segment("feature_key", feature_key)?))
+            .await
     }
 }

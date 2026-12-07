@@ -1,4 +1,4 @@
-use crate::api::path::route;
+use crate::api::path::{encode_segment, route};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -253,9 +253,8 @@ impl CopepodClient {
         self.delete(&route!(
             "api/platform/orgs/{org_id}/deployments/{deploy_id}/env/{key}",
             org_id,
-            deploy_id
-        ))
-        .await
+            deploy_id; key = encode_segment("key", key)?))
+            .await
     }
 
     // -- Domains --

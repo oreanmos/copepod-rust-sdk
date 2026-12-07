@@ -13,9 +13,16 @@ use crate::models::{
     SpaceKind, SpaceMember, SpaceRole, SpaceView, SpaceVisitor, SpaceWithRole,
 };
 
-/// Reject an id that is not one plain URL path segment (see [`super::path::validate_segment`]).
+/// Reject an id that is not one plain URL path segment (see [`super::path::validate_segment`]),
+/// and also non-ASCII or whitespace: these ids travel in a header too (`X-Space-Id`).
 pub(crate) fn validate_id(what: &str, value: &str) -> Result<()> {
-    super::path::validate_segment(what, value)
+    super::path::validate_segment(what, value)?;
+    if value.chars().any(|c| !c.is_ascii() || c.is_whitespace()) {
+        return Err(CopepodError::InvalidArgument(format!(
+            "{what} must be ASCII without whitespace"
+        )));
+    }
+    Ok(())
 }
 
 pub(crate) fn base(org_id: &str, app_id: &str) -> Result<String> {

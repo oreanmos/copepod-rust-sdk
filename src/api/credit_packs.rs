@@ -4,7 +4,7 @@
 
 use reqwest::Method;
 
-use super::path::validate_segment;
+use super::spaces::validate_id;
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
@@ -69,7 +69,7 @@ impl CopepodClient {
         idempotency_key: &str,
         body: &CreditPackPurchaseRequest,
     ) -> Result<CreditPackPurchase> {
-        validate_segment("pack_id", pack_id)?;
+        validate_id("pack_id", pack_id)?;
         validate_idempotency_key(idempotency_key)?;
         let body = CreditPackPurchaseRequest {
             redirect_url: body.redirect_url.trim().to_string(),
@@ -135,7 +135,7 @@ impl CopepodClient {
         collection: &str,
         purchase_id: &str,
     ) -> Result<CreditPackPurchase> {
-        validate_segment("purchase_id", purchase_id)?;
+        validate_id("purchase_id", purchase_id)?;
         self.get(&route!("{base}/purchases/{purchase_id}", purchase_id; base = base(org_id, app_id, collection)?))
         .await
     }

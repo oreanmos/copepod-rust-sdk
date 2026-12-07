@@ -22,7 +22,7 @@
 use reqwest::Method;
 
 use super::credit_packs::validate_idempotency_key;
-use super::path::validate_segment;
+use super::spaces::validate_id;
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
@@ -41,7 +41,7 @@ fn app_base(org_id: &str, app_id: &str) -> Result<String> {
 }
 
 fn me_base(org_id: &str, app_id: &str, collection: &str) -> Result<String> {
-    validate_segment("collection", collection)?;
+    validate_id("collection", collection)?;
     Ok(route!("{base}/auth/{collection}/me", collection; base = app_base(org_id, app_id)?))
 }
 
@@ -102,7 +102,7 @@ impl CopepodClient {
         product_id: &str,
         body: &ProductUpdate,
     ) -> Result<Product> {
-        validate_segment("product_id", product_id)?;
+        validate_id("product_id", product_id)?;
         self.patch(
             &route!("{base}/products/{product_id}", product_id; base = app_base(org_id, app_id)?),
             body,
@@ -117,7 +117,7 @@ impl CopepodClient {
     /// with [`update_product`](Self::update_product) instead. Other errors: 404
     /// `product_not_found`, 503 `products_upgrading`.
     pub async fn delete_product(&self, org_id: &str, app_id: &str, product_id: &str) -> Result<()> {
-        validate_segment("product_id", product_id)?;
+        validate_id("product_id", product_id)?;
         self.delete(
             &route!("{base}/products/{product_id}", product_id; base = app_base(org_id, app_id)?),
         )
@@ -239,7 +239,7 @@ impl CopepodClient {
         collection: &str,
         purchase_id: &str,
     ) -> Result<ProductPurchase> {
-        validate_segment("purchase_id", purchase_id)?;
+        validate_id("purchase_id", purchase_id)?;
         self.get(&route!("{base}/product-purchases/{purchase_id}", purchase_id; base = me_base(org_id, app_id, collection)?))
         .await
     }
@@ -310,7 +310,7 @@ impl CopepodClient {
         app_id: &str,
         purchase_id: &str,
     ) -> Result<AdminProductPurchase> {
-        validate_segment("purchase_id", purchase_id)?;
+        validate_id("purchase_id", purchase_id)?;
         let response = self
             .auth_request(
                 Method::POST,

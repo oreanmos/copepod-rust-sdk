@@ -1,4 +1,4 @@
-use crate::api::path::route;
+use crate::api::path::{route, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
 
@@ -19,9 +19,9 @@ impl CopepodClient {
         code: &str,
         state: &str,
     ) -> Result<crate::models::AuthResponse> {
-        let url = route!(
-            "api/platform/auth/oauth/{provider}/callback?code={code}&state={state}",
-            provider
+        let url = with_query(
+            route!("api/platform/auth/oauth/{provider}/callback", provider),
+            &[("code", code), ("state", state)],
         );
         self.get(&url).await
     }

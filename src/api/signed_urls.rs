@@ -1,4 +1,4 @@
-use crate::api::path::route;
+use crate::api::path::{route, seg_path};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{SignedUrlRequest, SignedUrlResponse};
@@ -31,7 +31,7 @@ impl CopepodClient {
         let resp = self
             .auth_request(
                 reqwest::Method::GET,
-                &route!("api/platform/apps/{app_id}/files/signed/{key}", app_id),
+                &route!("api/platform/apps/{app_id}/files/signed/{key}", app_id; key = seg_path("key", key)?),
             )
             .await?
             .send()

@@ -1,7 +1,7 @@
 use reqwest::Method;
 use serde_json::Value;
 
-use crate::api::path::route;
+use crate::api::path::{route, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
@@ -327,11 +327,14 @@ impl CopepodClient {
         collection: &str,
         target_plan: &str,
     ) -> Result<AppPlanChangePreview> {
-        self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change-preview?target_plan={target_plan}",
-            org_id,
-            app_id,
-            collection
+        self.get(&with_query(
+            route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change-preview",
+                org_id,
+                app_id,
+                collection
+            ),
+            &[("target_plan", target_plan)],
         ))
         .await
     }

@@ -114,13 +114,13 @@ impl CopepodClient {
         record_id: &str,
         filename: &str,
     ) -> Result<Bytes> {
-        let path = route!(
+        let path =
+            route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{filename}",
             org_id,
             app_id,
             collection,
-            record_id
-        );
+            record_id, filename);
         let resp = self.auth_request(Method::GET, &path).await?.send().await?;
 
         if resp.status().is_success() {
@@ -150,13 +150,13 @@ impl CopepodClient {
         filename: &str,
         transform: &ImageTransformRequest,
     ) -> Result<Bytes> {
-        let mut path = route!(
+        let mut path =
+            route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{filename}",
             org_id,
             app_id,
             collection,
-            record_id
-        );
+            record_id, filename);
         let query = transform.to_query_string();
         if !query.is_empty() {
             path.push('?');
@@ -190,13 +190,13 @@ impl CopepodClient {
         record_id: &str,
         filename: &str,
     ) -> Result<()> {
-        let path = route!(
+        let path =
+            route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/files/{collection}/{record_id}/{filename}",
             org_id,
             app_id,
             collection,
-            record_id
-        );
+            record_id, filename);
         self.delete(&path).await
     }
 }

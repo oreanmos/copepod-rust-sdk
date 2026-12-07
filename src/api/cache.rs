@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use crate::api::path::route;
+use crate::api::path::{encode_segment, route};
 use crate::client::CopepodClient;
 use crate::error::Result;
 
@@ -20,9 +20,8 @@ impl CopepodClient {
         self.get(&route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/cache/{key}",
             org_id,
-            app_id
-        ))
-        .await
+            app_id; key = encode_segment("key", key)?))
+            .await
     }
 
     /// Set a cache entry by key.
@@ -37,8 +36,7 @@ impl CopepodClient {
             &route!(
                 "api/platform/orgs/{org_id}/apps/{app_id}/cache/{key}",
                 org_id,
-                app_id
-            ),
+                app_id; key = encode_segment("key", key)?),
             body,
         )
         .await
@@ -49,9 +47,8 @@ impl CopepodClient {
         self.delete(&route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/cache/{key}",
             org_id,
-            app_id
-        ))
-        .await
+            app_id; key = encode_segment("key", key)?))
+            .await
     }
 
     /// Flush the entire cache for an app.

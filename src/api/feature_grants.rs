@@ -1,4 +1,4 @@
-use crate::api::path::route;
+use crate::api::path::{route, validate_segment, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{FeatureGrant, FeatureGrantInput, ItemsResponse};
@@ -30,12 +30,15 @@ impl CopepodClient {
         subject_type: &str,
         subject_id: &str,
     ) -> Result<ItemsResponse<FeatureGrant>> {
-        self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/grants?subject_type={subject_type}&subject_id={subject_id}",
-            org_id,
-            app_id,
-            subject_type,
-            subject_id
+        validate_segment("subject_type", subject_type)?;
+        validate_segment("subject_id", subject_id)?;
+        self.get(&with_query(
+            route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/grants",
+                org_id,
+                app_id
+            ),
+            &[("subject_type", subject_type), ("subject_id", subject_id)],
         ))
         .await
     }
