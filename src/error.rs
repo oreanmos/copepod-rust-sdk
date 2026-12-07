@@ -239,6 +239,44 @@ pub const MOLLIE_PROFILE_INVALID_CODE: &str = "mollie_profile_invalid";
 /// 422: `mollie_profile_id` needs an organisation access token.
 pub const MOLLIE_PROFILE_NEEDS_ORG_TOKEN_CODE: &str = "mollie_profile_needs_org_token";
 
+// RED STUB (S5, multi-app-products): the codes below are empty and their helpers
+// `unimplemented!`; the contract tests in `tests/products.rs` state the real values.
+
+/// 409 on a product purchase: the caller already owns the product.
+pub const ALREADY_OWNED_CODE: &str = "";
+/// 404 on a product catalogue write or a purchase: no such product, or not on sale.
+pub const PRODUCT_NOT_FOUND_CODE: &str = "";
+/// 409 on product create or update: another product of the app has the key.
+pub const PRODUCT_KEY_TAKEN_CODE: &str = "";
+/// 409 on product update or delete: the product has purchases.
+pub const PRODUCT_HAS_PURCHASES_CODE: &str = "";
+/// 409 on a product refund: no money is held for the purchase.
+pub const PURCHASE_NOT_REFUNDABLE_CODE: &str = "";
+/// 502 on a product refund: the payment provider did not accept it; nothing changed.
+pub const REFUND_FAILED_CODE: &str = "";
+/// 409 on a purchase: the Idempotency-Key was used for another product or pack.
+pub const IDEMPOTENCY_KEY_REUSED_CODE: &str = "";
+/// 409 on deleting a feature definition a product grants.
+pub const FEATURE_IN_USE_CODE: &str = "";
+/// 409 on deleting a grant a purchase backs.
+pub const GRANT_MANAGED_BY_PURCHASE_CODE: &str = "";
+/// 422 on a product write: a field is invalid; the body names it in `field`.
+pub const PRODUCT_INVALID_CODE: &str = "";
+/// 503: a rolling upgrade holds product writes and refunds.
+pub const PRODUCTS_UPGRADING_CODE: &str = "";
+/// 404 on a product refund: no such purchase in this app.
+pub const PURCHASE_NOT_FOUND_CODE: &str = "";
+/// 422 on a purchase: the billing country is missing or not allowed by the app.
+pub const BILLING_COUNTRY_NOT_SUPPORTED_CODE: &str = "";
+/// 422 on a purchase: the redirect URL is not in the app's allowed set.
+pub const REDIRECT_URL_NOT_ALLOWED_CODE: &str = "";
+/// 400 on the admin purchase list: unknown `status` filter.
+pub const INVALID_STATUS_CODE: &str = "";
+/// 400 on the admin purchase list: malformed `cursor`.
+pub const INVALID_CURSOR_CODE: &str = "";
+/// 400 on the admin purchase list: `limit` is not a whole number from 1.
+pub const INVALID_LIMIT_CODE: &str = "";
+
 fn is_media_code(code: &str) -> bool {
     matches!(
         code,
@@ -622,6 +660,92 @@ impl CopepodError {
     /// Whether a lift found no active restriction (404 `restriction_not_found`).
     pub fn is_restriction_not_found(&self) -> bool {
         self.api_code() == Some(RESTRICTION_NOT_FOUND_CODE)
+    }
+
+    /// 409 `already_owned`. RED STUB (S5).
+    pub fn is_already_owned(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 404 `product_not_found`. RED STUB (S5).
+    pub fn is_product_not_found(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 409 `product_key_taken`. RED STUB (S5).
+    pub fn is_product_key_taken(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 409 `product_has_purchases`. RED STUB (S5).
+    pub fn is_product_has_purchases(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 409 `purchase_not_refundable`. RED STUB (S5).
+    pub fn is_purchase_not_refundable(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 502 `refund_failed`. RED STUB (S5).
+    pub fn is_refund_failed(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 409 `idempotency_key_reused`. RED STUB (S5).
+    pub fn is_idempotency_key_reused(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 409 `feature_in_use`. RED STUB (S5).
+    pub fn is_feature_in_use(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 409 `grant_managed_by_purchase`. RED STUB (S5).
+    pub fn is_grant_managed_by_purchase(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 503 `products_upgrading`. RED STUB (S5).
+    pub fn is_products_upgrading(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 404 `purchase_not_found`. RED STUB (S5).
+    pub fn is_purchase_not_found(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 422 `billing_country_not_supported`. RED STUB (S5).
+    pub fn is_billing_country_not_supported(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 422 `redirect_url_not_allowed`. RED STUB (S5).
+    pub fn is_redirect_url_not_allowed(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 400 `invalid_status`. RED STUB (S5).
+    pub fn is_invalid_status(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 400 `invalid_cursor`. RED STUB (S5).
+    pub fn is_invalid_cursor(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// 400 `invalid_limit`. RED STUB (S5).
+    pub fn is_invalid_limit(&self) -> bool {
+        unimplemented!("multi-app-products S5")
+    }
+
+    /// The field a 422 `product_invalid` names (the body's `field`), `None` for any other
+    /// error. RED STUB (S5).
+    pub fn product_invalid_field(&self) -> Option<&str> {
+        unimplemented!("multi-app-products S5")
     }
 
     /// Server-advertised retry delay for a Raft leader election.
