@@ -611,30 +611,31 @@ impl CopepodError {
     /// Whether an insert was refused because the id belongs to an account of another auth
     /// collection (409 `id_taken`).
     pub fn is_id_taken(&self) -> bool {
-        false
+        self.api_code() == Some(ID_TAKEN_CODE)
     }
 
     /// Whether the id exists in two auth collections (403 `identity_conflict` on sign-in, 409 on
-    /// a delete without a resolution).
+    /// a delete without a resolution). On the delete, [`CopepodError::api_details`] holds the server's
+    /// body, whose `rows` list the colliding accounts (`collection`, `created`, `verified`).
     pub fn is_identity_conflict(&self) -> bool {
-        false
+        self.api_code() == Some(IDENTITY_CONFLICT_CODE)
     }
 
     /// Whether a collection create or rename was refused for a name that is another collection's
     /// table (409 `collection_name_conflict`).
     pub fn is_collection_name_conflict(&self) -> bool {
-        false
+        self.api_code() == Some(COLLECTION_NAME_CONFLICT_CODE)
     }
 
     /// Whether `resolve_identity_conflict` was malformed (400 `invalid_identity_resolution`).
     pub fn is_invalid_identity_resolution(&self) -> bool {
-        false
+        self.api_code() == Some(INVALID_IDENTITY_RESOLUTION_CODE)
     }
 
     /// Whether a resolution named a collection that does not hold the id (409
     /// `identity_resolution_stale`); nothing was deleted.
     pub fn is_identity_resolution_stale(&self) -> bool {
-        false
+        self.api_code() == Some(IDENTITY_RESOLUTION_STALE_CODE)
     }
 
     /// Whether a trust write is held during a rolling upgrade (503 `trust_upgrading`); retry.
