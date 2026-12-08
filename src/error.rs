@@ -74,24 +74,32 @@ pub const BILLING_CANCELLATION_FAILED_CODE: &str = "billing_cancellation_failed"
 /// a code.
 pub const BILLING_RECONCILIATION_REQUIRED_CODE: &str = "billing_reconciliation_required";
 
-/// 409 on any insert into an auth collection (register, records create, admin create, import
-/// row): the id is already used by an account of another auth collection of the app.
+/// 409 on a records create with a client-chosen `id`, and on a SQLite import (`import/execute`),
+/// into an auth collection: the id is already used by an account of another auth collection of
+/// the app. Nothing else answers it: a row import reports `row N: id_taken` inside the `errors` of
+/// a successful answer, the generated-id paths (register, billing-intent register, magic-link
+/// sign-up) draw again and then answer 500, and the admin app-user create ignores a client `id`.
 pub const ID_TAKEN_CODE: &str = "id_taken";
 
 /// 403 on sign-in and the other token-issuing calls: the id exists in two auth collections of the
 /// app until an administrator resolves it. 409 on an auth-record delete of such an id without a
-/// valid `resolve_identity_conflict`.
+/// valid `resolve_identity_conflict` (the answer then carries `rows`). Treat it on `app_refresh`
+/// as a dead session: sign the user out.
 pub const IDENTITY_CONFLICT_CODE: &str = "identity_conflict";
 
 /// 409 on collection create or rename: another collection of the app has the same table name
 /// (names differing only in case or punctuation are the same table).
 pub const COLLECTION_NAME_CONFLICT_CODE: &str = "collection_name_conflict";
 
-/// 400 on an auth-record delete: `resolve_identity_conflict` is not `keep:<auth collection>`.
+/// 400 on an auth-record delete: `resolve_identity_conflict` is malformed (no `keep:` prefix, or a
+/// name with characters other than letters, digits and `_`). A well-formed `keep` that names the
+/// wrong collection is not this code: it answers 409 `identity_conflict`.
 pub const INVALID_IDENTITY_RESOLUTION_CODE: &str = "invalid_identity_resolution";
 
-/// 409 on an auth-record delete: the id is not held by both the deleted and the kept collection;
-/// nothing was deleted.
+/// 409 on an auth-record delete: the id no longer collides (it was resolved already, or changed
+/// meanwhile) or the re-check inside the write failed; nothing was deleted. A `keep` naming a
+/// collection that does not hold the id, or the collection being deleted, while the collision
+/// persists, is 409 `identity_conflict` with `rows`, not this code.
 pub const IDENTITY_RESOLUTION_STALE_CODE: &str = "identity_resolution_stale";
 
 /// 503 on a trust write or the erase call: held while a rolling upgrade reaches every peer.
@@ -302,10 +310,11 @@ pub enum CopepodError {
     /// The deploy endpoint's `rollout_needs_outage` / `rollout_needs_capacity`
     /// conflict with its structured `details`, and the billing
     /// `checkout_pending` conflict, whose `details` is the whole response body
-    /// (its fields sit at the top level). Every other error, with or
-    /// without details, stays [`CopepodError::Api`]; use [`CopepodError::api_status`],
-    /// [`CopepodError::api_code`] and [`CopepodError::api_details`] to read
-    /// both shapes uniformly.
+    /// (its fields sit at the top level). Several other coded errors carry the body
+    /// the same way (for example `identity_conflict`, whose `rows` list the colliding accounts);
+    /// the rest stay [`CopepodError::Api`]. Do not match on the variant: use
+    /// [`CopepodError::api_status`], [`CopepodError::api_code`] and
+    /// [`CopepodError::api_details`], which read both shapes uniformly.
     #[error("API error {status}: {message}")]
     ApiWithDetails {
         status: u16,
@@ -627,13 +636,15 @@ impl CopepodError {
         self.api_code() == Some(COLLECTION_NAME_CONFLICT_CODE)
     }
 
-    /// Whether `resolve_identity_conflict` was malformed (400 `invalid_identity_resolution`).
+    /// Whether `resolve_identity_conflict` was malformed (400 `invalid_identity_resolution`): only
+    /// a malformed value, not a well-formed `keep` naming the wrong collection.
     pub fn is_invalid_identity_resolution(&self) -> bool {
         self.api_code() == Some(INVALID_IDENTITY_RESOLUTION_CODE)
     }
 
-    /// Whether a resolution named a collection that does not hold the id (409
-    /// `identity_resolution_stale`); nothing was deleted.
+    /// Whether the id no longer collides, or changed during the write (409
+    /// `identity_resolution_stale`); nothing was deleted. A `keep` naming a collection that does
+    /// not hold the id is [`CopepodError::is_identity_conflict`] with `rows`, not this.
     pub fn is_identity_resolution_stale(&self) -> bool {
         self.api_code() == Some(IDENTITY_RESOLUTION_STALE_CODE)
     }
