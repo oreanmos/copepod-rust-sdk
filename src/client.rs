@@ -488,7 +488,8 @@ impl CopepodClient {
             // The server puts `checkout_url` and `expires_at` at the top level.
             Some(crate::error::CHECKOUT_PENDING_CODE) => body.filter(|value| value.is_object()),
             // `current_rev`, `remaining_total`, `resets_at`, the pause's `scope` and `until` and a
-            // `product_invalid`'s `field` also sit at the top level.
+            // `product_invalid`'s `field` and an
+            // `identity_conflict`'s `rows` also sit at the top level.
             Some(
                 crate::error::REVISION_CONFLICT_CODE
                 | crate::error::CREDITS_EXHAUSTED_CODE
@@ -496,7 +497,8 @@ impl CopepodClient {
                 | crate::error::AI_REQUEST_REPLAYED_CODE
                 | crate::error::AI_PAUSED_FOR_REVIEW_CODE
                 | crate::error::ACCOUNT_SUSPENDED_CODE
-                | crate::error::PRODUCT_INVALID_CODE,
+                | crate::error::PRODUCT_INVALID_CODE
+                | crate::error::IDENTITY_CONFLICT_CODE,
             ) => body.filter(|value| value.is_object()),
             _ => None,
         };
