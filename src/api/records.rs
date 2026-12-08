@@ -79,4 +79,21 @@ impl CopepodClient {
         );
         self.delete(&path).await
     }
+
+    /// Delete an auth record whose id also exists in another auth collection of the app,
+    /// naming the collection that keeps the id (`?resolve_identity_conflict=keep:<keep>`).
+    /// Platform administrators only. The row, its sessions and its one-time tokens go; the other
+    /// account keeps every id-keyed row.
+    pub async fn delete_record_resolving_identity_conflict(
+        &self,
+        _org_id: &str,
+        _app_id: &str,
+        _collection: &str,
+        _record_id: &str,
+        _keep: &str,
+    ) -> Result<()> {
+        Err(crate::error::CopepodError::InvalidArgument(
+            "delete_record_resolving_identity_conflict is not implemented".to_string(),
+        ))
+    }
 }

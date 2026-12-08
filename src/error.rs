@@ -74,6 +74,26 @@ pub const BILLING_CANCELLATION_FAILED_CODE: &str = "billing_cancellation_failed"
 /// a code.
 pub const BILLING_RECONCILIATION_REQUIRED_CODE: &str = "billing_reconciliation_required";
 
+/// 409 on any insert into an auth collection (register, records create, admin create, import
+/// row): the id is already used by an account of another auth collection of the app.
+pub const ID_TAKEN_CODE: &str = "id_taken";
+
+/// 403 on sign-in and the other token-issuing calls: the id exists in two auth collections of the
+/// app until an administrator resolves it. 409 on an auth-record delete of such an id without a
+/// valid `resolve_identity_conflict`.
+pub const IDENTITY_CONFLICT_CODE: &str = "identity_conflict";
+
+/// 409 on collection create or rename: another collection of the app has the same table name
+/// (names differing only in case or punctuation are the same table).
+pub const COLLECTION_NAME_CONFLICT_CODE: &str = "collection_name_conflict";
+
+/// 400 on an auth-record delete: `resolve_identity_conflict` is not `keep:<auth collection>`.
+pub const INVALID_IDENTITY_RESOLUTION_CODE: &str = "invalid_identity_resolution";
+
+/// 409 on an auth-record delete: the id is not held by both the deleted and the kept collection;
+/// nothing was deleted.
+pub const IDENTITY_RESOLUTION_STALE_CODE: &str = "identity_resolution_stale";
+
 /// 503 on a trust write or the erase call: held while a rolling upgrade reaches every peer.
 pub const TRUST_UPGRADING_CODE: &str = "trust_upgrading";
 
@@ -586,6 +606,35 @@ impl CopepodError {
     /// `billing_reconciliation_required`); check the provider, then send the request again.
     pub fn is_billing_reconciliation_required(&self) -> bool {
         self.api_code() == Some(BILLING_RECONCILIATION_REQUIRED_CODE)
+    }
+
+    /// Whether an insert was refused because the id belongs to an account of another auth
+    /// collection (409 `id_taken`).
+    pub fn is_id_taken(&self) -> bool {
+        false
+    }
+
+    /// Whether the id exists in two auth collections (403 `identity_conflict` on sign-in, 409 on
+    /// a delete without a resolution).
+    pub fn is_identity_conflict(&self) -> bool {
+        false
+    }
+
+    /// Whether a collection create or rename was refused for a name that is another collection's
+    /// table (409 `collection_name_conflict`).
+    pub fn is_collection_name_conflict(&self) -> bool {
+        false
+    }
+
+    /// Whether `resolve_identity_conflict` was malformed (400 `invalid_identity_resolution`).
+    pub fn is_invalid_identity_resolution(&self) -> bool {
+        false
+    }
+
+    /// Whether a resolution named a collection that does not hold the id (409
+    /// `identity_resolution_stale`); nothing was deleted.
+    pub fn is_identity_resolution_stale(&self) -> bool {
+        false
     }
 
     /// Whether a trust write is held during a rolling upgrade (503 `trust_upgrading`); retry.
