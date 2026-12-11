@@ -27,6 +27,12 @@ pub struct Deployment {
     pub webhook_enabled: Option<bool>,
     pub created: DateTime<Utc>,
     pub updated: DateTime<Utc>,
+    /// The effective default host: the `deployment_host_settings` row when
+    /// present, otherwise whether the deployment has no custom domain rows.
+    /// A custom domain taking over the default host makes this differ from
+    /// the last requested value. `false` on servers without the field.
+    #[serde(default)]
+    pub default_host: bool,
 }
 
 /// Status of a deployed application.
@@ -66,32 +72,38 @@ pub struct DeploymentCreate {
     pub namespace: Option<String>,
 }
 
-/// Request body to update a deployment.
+/// Request body to update a deployment. Every field is optional and an unset
+/// field is never sent, so the server keeps its stored value.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DeploymentUpdate {
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tag: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replicas: Option<u32>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<u16>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cpu_request: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cpu_limit: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_request: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_limit: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub health_check_path: Option<String>,
+    /// Ask for this deployment to be the default host; the server answers with
+    /// the effective flag, which may differ when a custom domain takes over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_host: Option<bool>,
 }
 
-/// An environment variable attached to a deployment.
+/// An environment variable attached to a deployment, as the server lists it.
+/// `value` is the stored value, masked (`********`) when `is_secret`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeploymentEnvVar {
     pub id: String,
@@ -99,14 +111,33 @@ pub struct DeploymentEnvVar {
     pub key: String,
     pub value: String,
     pub is_secret: bool,
+    /// Environment scope: "all" (default), "production", or "preview".
+    #[serde(default = "default_env_scope")]
+    pub scope: String,
     pub created: DateTime<Utc>,
+    /// The API key this var is bound to, when it is bound (`from_api_key`).
+    #[serde(default)]
+    pub from_api_key: Option<String>,
+    /// On the PUT answer only: the binding rotated the key server-side, so the
+    /// var now carries the new key's value.
+    #[serde(default)]
+    pub rotated: Option<bool>,
 }
 
-/// Input for setting an environment variable.
+fn default_env_scope() -> String {
+    "all".to_string()
+}
+
+/// Input for setting an environment variable: a plain `value`, or `from_api_key`
+/// to bind the var to an app API key — exactly one of the two. Unset optional
+/// fields are never sent, so a bound var carries no `value` key at all.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EnvVarInput {
     pub key: String,
-    pub value: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_api_key: Option<String>,
     #[serde(default)]
     pub is_secret: bool,
 }
@@ -179,6 +210,14 @@ pub struct DeploymentHistoryEntry {
     pub tag: Option<String>,
     #[serde(default)]
     pub triggered_by: Option<String>,
+    /// The image tag the release resolved to (`None` when the log carries no
+    /// tag, e.g. a webhook redeploy).
+    #[serde(default)]
+    pub image_tag: Option<String>,
+    /// The `sha256:…` digest of the resolved image reference (`None` when the
+    /// release resolved without a registry answer).
+    #[serde(default)]
+    pub image_digest: Option<String>,
     pub created: DateTime<Utc>,
 }
 

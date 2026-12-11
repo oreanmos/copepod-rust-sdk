@@ -1,7 +1,14 @@
-use crate::api::path::route;
+use crate::api::path::{route, with_query};
 use crate::client::CopepodClient;
-use crate::error::Result;
-use crate::models::{ApiKey, ApiKeyCreate, ApiKeyCreated, App, ListResult};
+use crate::error::{CopepodError, Result};
+use crate::models::{
+    ApiKey, ApiKeyCreate, ApiKeyCreated, App, ListResult, RotateApiKeyRequest, RotateApiKeyResponse,
+};
+
+/// Grace window of the old key after a rotation, in hours: 1..=168 (the
+/// server's range; default 24).
+const MIN_GRACE_HOURS: u32 = 1;
+const MAX_GRACE_HOURS: u32 = 168;
 
 impl CopepodClient {
     /// List all apps in an organization.
@@ -115,6 +122,9 @@ impl CopepodClient {
     }
 
     /// Revoke an API key.
+    ///
+    /// A key bound to deployment env vars is refused with `409 api_key_bound`;
+    /// use [`Self::revoke_api_key_forced`] to revoke it anyway.
     pub async fn revoke_api_key(&self, org_id: &str, app_id: &str, key_id: &str) -> Result<()> {
         self.delete(&route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/api-keys/{key_id}",
@@ -122,6 +132,60 @@ impl CopepodClient {
             app_id,
             key_id
         ))
+        .await
+    }
+
+    /// Revoke an API key even when it is bound to deployment env vars
+    /// (`DELETE .../api-keys/{key_id}?force=true`). The bindings stay in place
+    /// but stop authenticating; without `force` the server answers
+    /// `409 api_key_bound`.
+    pub async fn revoke_api_key_forced(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        key_id: &str,
+    ) -> Result<()> {
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/api-keys/{key_id}",
+            org_id,
+            app_id,
+            key_id
+        );
+        self.delete(&with_query(path, &[("force", "true")])).await
+    }
+
+    /// Rotate an API key (`POST .../api-keys/{key_id}/rotate`, bearer auth).
+    ///
+    /// The answer carries the NEW key's secret, shown only once, and
+    /// `old_key_expires_at`: until then both keys work (the grace window,
+    /// `grace_hours`, 1..=168, default 24 — values outside the range are
+    /// refused with [`CopepodError::InvalidArgument`] before any request).
+    /// Deployments whose env was bound to the old key are re-applied and listed
+    /// in `redeployed`. A revoked, expired or already-rotated key answers
+    /// `409 key_not_rotatable`.
+    pub async fn rotate_api_key(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        key_id: &str,
+        body: &RotateApiKeyRequest,
+    ) -> Result<RotateApiKeyResponse> {
+        if let Some(grace_hours) = body.grace_hours {
+            if !(MIN_GRACE_HOURS..=MAX_GRACE_HOURS).contains(&grace_hours) {
+                return Err(CopepodError::InvalidArgument(format!(
+                    "grace_hours must be in {MIN_GRACE_HOURS}..={MAX_GRACE_HOURS}, got {grace_hours}"
+                )));
+            }
+        }
+        self.post(
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/api-keys/{key_id}/rotate",
+                org_id,
+                app_id,
+                key_id
+            ),
+            body,
+        )
         .await
     }
 

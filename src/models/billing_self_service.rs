@@ -98,6 +98,10 @@ pub struct AppRegisterRequest {
     /// First-touch attribution recorded with the account; omitted from the JSON when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acquisition: Option<crate::models::LeadAcquisition>,
+    /// The language of the user's auth mails, stored normalised on the record;
+    /// omitted from the JSON when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
 }
 
 /// Successful app-user registration: tokens, the created record and the

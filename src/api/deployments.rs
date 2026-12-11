@@ -1,12 +1,12 @@
 use crate::api::path::{encode_segment, route};
 use crate::client::CopepodClient;
-use crate::error::Result;
+use crate::error::{CopepodError, Result};
 use crate::models::{
     DeployOptions, Deployment, DeploymentBuildDetails, DeploymentBuildJob, DeploymentBuildList,
     DeploymentBuildTriggerResponse, DeploymentDomain, DeploymentEnvVar, DeploymentGitSource,
     DeploymentGitSourceCreateResponse, DeploymentHistoryEntry, DeploymentLogs, DeploymentMetrics,
     DeploymentQueueAck, DeploymentRelease, DeploymentRuntimeStatus, DeploymentVolume,
-    DeploymentWebhook, SourceDetectionResult,
+    DeploymentWebhook, EnvVarBulkSet, SourceDetectionResult,
 };
 
 impl CopepodClient {
@@ -226,12 +226,26 @@ impl CopepodClient {
     }
 
     /// Set environment variables in bulk.
+    ///
+    /// Each var carries exactly one of `value` or `from_api_key` (binding the
+    /// var to an app API key); a var with neither (or both) is refused with
+    /// [`CopepodError::InvalidArgument`] before any request. Binding a var to
+    /// an unbound key rotates that key server-side and the answer's var
+    /// carries `rotated: true` with the secret still masked.
     pub async fn set_deployment_env(
         &self,
         org_id: &str,
         deploy_id: &str,
-        body: &impl serde::Serialize,
+        body: &EnvVarBulkSet,
     ) -> Result<Vec<DeploymentEnvVar>> {
+        for var in &body.vars {
+            if var.value.is_none() == var.from_api_key.is_none() {
+                return Err(CopepodError::InvalidArgument(format!(
+                    "env var '{}': provide exactly one of value or from_api_key",
+                    var.key
+                )));
+            }
+        }
         self.put(
             &route!(
                 "api/platform/orgs/{org_id}/deployments/{deploy_id}/env",

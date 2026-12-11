@@ -45,3 +45,13 @@ handle both. `is_raft_leader_unavailable()` covers both.
 
 `DeploymentRuntimeStatus` gains optional `serving_replicas`, `rollout`
 (`RolloutStatus`) and `release`.
+
+## Default host and release digests
+
+`DeploymentUpdate.default_host` asks for a deployment to be the default
+host; the PATCH/GET answer carries the *effective* `Deployment.default_host`,
+which can differ from the requested value when a custom domain takes over the
+default host. `DeploymentHistoryEntry` gains `image_tag` and `image_digest`
+from `list_deployment_history`: the tag the release resolved to and the
+`sha256:…` digest of the resolved image reference, both `None` when the
+release resolved without a registry answer (e.g. a webhook redeploy).

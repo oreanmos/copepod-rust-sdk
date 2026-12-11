@@ -27,6 +27,8 @@ pub const API_KEY_SCOPE_FILES_ALL: &str = "files:*";
 pub const API_KEY_SCOPE_SCHEMA_ALL: &str = "schema:*";
 /// Grant every support-ticket scope.
 pub const API_KEY_SCOPE_TICKETS_ALL: &str = "tickets:*";
+/// Report app error batches through an app API key.
+pub const API_KEY_SCOPE_ERRORS_WRITE: &str = "errors:write";
 
 /// An application within an organization.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -99,6 +101,11 @@ pub struct AppUpdate {
 }
 
 /// An API key for an application.
+///
+/// `expires_at`, `rotated_from` and `bound_deployments` come from the server's
+/// `api_key_lifecycle` rows and are `None`/`[]` for keys without one (and from
+/// servers without the lifecycle table). `last_used` is approximate: the last
+/// use seen by the Raft leader, at hour precision.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiKey {
     pub id: String,
@@ -112,17 +119,38 @@ pub struct ApiKey {
     pub last_used: Option<DateTime<Utc>>,
     #[serde(default)]
     pub revoked_at: Option<DateTime<Utc>>,
+    /// Expiry of the key from the lifecycle row (`None` = never expires).
+    #[serde(default)]
+    pub expires_at: Option<DateTime<Utc>>,
+    /// The key this one was rotated from (`None` for a directly created key).
+    #[serde(default)]
+    pub rotated_from: Option<String>,
+    /// Deployments whose env binds this key (`[]` when bound nowhere).
+    #[serde(default)]
+    pub bound_deployments: Vec<ApiKeyBoundDeployment>,
+}
+
+/// A deployment env var bound to an API key, as reported on the key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ApiKeyBoundDeployment {
+    pub deployment_id: String,
+    pub slug: String,
+    pub env_key: String,
 }
 
 /// Request to create an app API key.
 ///
 /// API-key authorization is deny-by-default. An empty `scopes` list creates a
 /// key that authenticates successfully but cannot access scoped data routes.
+/// `expires_at` is an optional RFC 3339 expiry (future, at most 2 years
+/// ahead on the server); omitted when `None`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiKeyCreate {
     pub name: String,
     #[serde(default)]
     pub scopes: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<DateTime<Utc>>,
 }
 
 impl ApiKeyCreate {
@@ -131,6 +159,7 @@ impl ApiKeyCreate {
         Self {
             name: name.into(),
             scopes: Vec::new(),
+            expires_at: None,
         }
     }
 
@@ -147,6 +176,36 @@ pub struct ApiKeyCreated {
     #[serde(flatten)]
     pub api_key: ApiKey,
     pub key: String,
+}
+
+/// Request to rotate an app API key (`POST .../api-keys/{key_id}/rotate`).
+///
+/// `grace_hours` is the grace window of the OLD key in hours, 1..=168 (server
+/// default 24); the SDK refuses values outside that range with
+/// [`crate::CopepodError::InvalidArgument`] before any request. `expires_at` is
+/// an optional RFC 3339 expiry of the NEW key. Both fields are omitted from
+/// the JSON body when `None`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RotateApiKeyRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grace_hours: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
+/// Answer of a key rotation: the usual created body (the new key's secret is
+/// shown only here, once), when the OLD key stops working, and the
+/// deployments re-deployed because their env was bound to the old key.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RotateApiKeyResponse {
+    #[serde(flatten)]
+    pub created: ApiKeyCreated,
+    /// When the old key stops authenticating (`now + grace_hours` at rotation).
+    pub old_key_expires_at: DateTime<Utc>,
+    /// Deployment IDs that got an env-applying redeploy because their env
+    /// was bound to the rotated key.
+    #[serde(default)]
+    pub redeployed: Vec<String>,
 }
 
 impl std::fmt::Debug for ApiKeyCreated {
