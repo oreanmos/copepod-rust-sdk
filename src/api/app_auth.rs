@@ -1,9 +1,47 @@
 use crate::api::path::route;
 use crate::auth::TokenPair;
 use crate::client::CopepodClient;
-use crate::error::Result;
+use crate::error::{CopepodError, Result};
 use crate::models::auth::{AppLoginResult, AuthResponse, MfaChallenge};
-use crate::models::{AccountErased, AppRegisterResponse};
+use crate::models::{AccountErased, AppRegisterResponse, UpdateMeRequest};
+
+/// Client-side locale check mirroring the server's `normalize_locale` shape
+/// rule: lower-cased, `_` read as `-`, a 2–3 letter language subtag and at most
+/// one 2–8 character alphanumeric region subtag, at most 35 characters.
+fn validate_locale(locale: &str) -> Result<()> {
+    let norm = locale.to_ascii_lowercase().replace('_', "-");
+    let mut subtags = norm.splitn(2, '-');
+    let language = subtags.next().unwrap_or_default();
+    let region = subtags.next();
+    let language_ok =
+        (2..=3).contains(&language.len()) && language.bytes().all(|b| b.is_ascii_lowercase());
+    let region_ok = match region {
+        None => true,
+        Some(region) => {
+            (2..=8).contains(&region.len())
+                && region
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        }
+    };
+    if norm.len() <= 35 && language_ok && region_ok {
+        Ok(())
+    } else {
+        Err(CopepodError::InvalidArgument(format!(
+            "invalid locale: {locale}"
+        )))
+    }
+}
+
+/// Validate `locale` when present and add it to a request body.
+fn locale_json_body(locale: Option<&str>, base: serde_json::Value) -> Result<serde_json::Value> {
+    let mut body = base;
+    if let Some(locale) = locale {
+        validate_locale(locale)?;
+        body["locale"] = serde_json::Value::String(locale.to_string());
+    }
+    Ok(body)
+}
 
 impl CopepodClient {
     /// Log in as an app user. Returns MFA challenge if 2FA is enabled.
@@ -51,7 +89,10 @@ impl CopepodClient {
     ///
     /// `body` is typically an [`AppRegisterRequest`](crate::AppRegisterRequest).
     /// The server answers with `token`, `refresh_token`, the created `record`
-    /// and the no-card `trial` it started, if any.
+    /// and the no-card `trial` it started, if any. A `locale` in the body (the
+    /// language of the user's auth mails) is validated client-side and
+    /// refused with [`CopepodError::InvalidArgument`] when it does not look
+    /// like a BCP 47 tag before any request.
     pub async fn app_register(
         &self,
         org_id: &str,
@@ -65,7 +106,11 @@ impl CopepodClient {
             app_id,
             collection
         );
-        self.post(&path, body).await
+        let body = serde_json::to_value(body)?;
+        if let Some(locale) = body.get("locale").and_then(|v| v.as_str()) {
+            validate_locale(locale)?;
+        }
+        self.post(&path, &body).await
     }
 
     /// Refresh the app user token.
@@ -107,13 +152,28 @@ impl CopepodClient {
         collection: &str,
         email: &str,
     ) -> Result<()> {
+        self.request_verification_with_locale(org_id, app_id, collection, email, None)
+            .await
+    }
+
+    /// Request email verification for an app user, in one language for that
+    /// mail only (`locale` is never stored on the user). An invalid locale is
+    /// refused with [`CopepodError::InvalidArgument`] before any request.
+    pub async fn request_verification_with_locale(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        email: &str,
+        locale: Option<&str>,
+    ) -> Result<()> {
         let path = route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/request-verification",
             org_id,
             app_id,
             collection
         );
-        let body = serde_json::json!({ "email": email });
+        let body = locale_json_body(locale, serde_json::json!({ "email": email }))?;
         self.post_empty(&path, &body).await
     }
 
@@ -143,13 +203,28 @@ impl CopepodClient {
         collection: &str,
         email: &str,
     ) -> Result<()> {
+        self.request_password_reset_with_locale(org_id, app_id, collection, email, None)
+            .await
+    }
+
+    /// Request a password reset for an app user, in one language for that
+    /// mail only (`locale` is never stored on the user). An invalid locale is
+    /// refused with [`CopepodError::InvalidArgument`] before any request.
+    pub async fn request_password_reset_with_locale(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        email: &str,
+        locale: Option<&str>,
+    ) -> Result<()> {
         let path = route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/request-password-reset",
             org_id,
             app_id,
             collection
         );
-        let body = serde_json::json!({ "email": email });
+        let body = locale_json_body(locale, serde_json::json!({ "email": email }))?;
         self.post_empty(&path, &body).await
     }
 
@@ -180,14 +255,76 @@ impl CopepodClient {
         collection: &str,
         new_email: &str,
     ) -> Result<()> {
+        self.request_email_change_with_locale(org_id, app_id, collection, new_email, None)
+            .await
+    }
+
+    /// Request an email change for an app user, in one language for that
+    /// mail only (`locale` is never stored on the user). An invalid locale is
+    /// refused with [`CopepodError::InvalidArgument`] before any request.
+    pub async fn request_email_change_with_locale(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        new_email: &str,
+        locale: Option<&str>,
+    ) -> Result<()> {
         let path = route!(
             "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/request-email-change",
             org_id,
             app_id,
             collection
         );
-        let body = serde_json::json!({ "new_email": new_email });
+        let body = locale_json_body(locale, serde_json::json!({ "new_email": new_email }))?;
         self.post_empty(&path, &body).await
+    }
+
+    /// Request a magic-link sign-in mail for an app user
+    /// (`POST .../auth/{collection}/magic-link`). `locale` sets the language of
+    /// that one mail only and is never stored on the user; an invalid locale is
+    /// refused with [`CopepodError::InvalidArgument`] before any request.
+    pub async fn request_magic_link(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        email: &str,
+        locale: Option<&str>,
+    ) -> Result<()> {
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/magic-link",
+            org_id,
+            app_id,
+            collection
+        );
+        let body = locale_json_body(locale, serde_json::json!({ "email": email }))?;
+        self.post_empty(&path, &body).await
+    }
+
+    /// Update the current app user's own auth record
+    /// (`PATCH .../auth/{collection}/me`, app-user bearer). Today the only
+    /// writable field is `locale`, the language of the user's auth mails; an
+    /// invalid locale is refused with [`CopepodError::InvalidArgument`] before
+    /// any request, and a syntactically fine tag the server still refuses
+    /// answers `422 invalid_locale`. The answer is the updated record.
+    pub async fn update_me(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        body: &UpdateMeRequest,
+    ) -> Result<serde_json::Value> {
+        if let Some(locale) = &body.locale {
+            validate_locale(locale)?;
+        }
+        let path = route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me",
+            org_id,
+            app_id,
+            collection
+        );
+        self.patch(&path, body).await
     }
 
     /// Confirm an email change for an app user.

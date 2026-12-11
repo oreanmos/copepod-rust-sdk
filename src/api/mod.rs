@@ -4,6 +4,7 @@ pub mod ai;
 pub mod ai_laya;
 pub mod analytics;
 pub mod app_auth;
+pub mod app_errors;
 pub mod app_profile;
 pub mod app_users;
 pub mod apps;

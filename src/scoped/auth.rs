@@ -4,6 +4,7 @@ use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
     AccountErased, AppLoginResult, AppRegisterResponse, AuthResponse, MfaEnrollResponse,
+    UpdateMeRequest,
 };
 
 /// App auth helpers bound to a specific auth collection.
@@ -69,6 +70,23 @@ impl<'a> ScopedAppAuthClient<'a> {
             .await
     }
 
+    /// Request email verification for an app user in one language for that mail only.
+    pub async fn request_verification_with_locale(
+        &self,
+        email: &str,
+        locale: Option<&str>,
+    ) -> Result<()> {
+        self.client
+            .request_verification_with_locale(
+                &self.org_id,
+                &self.app_id,
+                &self.collection,
+                email,
+                locale,
+            )
+            .await
+    }
+
     /// Confirm email verification for an app user.
     pub async fn confirm_verification(&self, token: &str) -> Result<()> {
         self.client
@@ -80,6 +98,23 @@ impl<'a> ScopedAppAuthClient<'a> {
     pub async fn request_password_reset(&self, email: &str) -> Result<()> {
         self.client
             .request_password_reset(&self.org_id, &self.app_id, &self.collection, email)
+            .await
+    }
+
+    /// Request a password reset for an app user in one language for that mail only.
+    pub async fn request_password_reset_with_locale(
+        &self,
+        email: &str,
+        locale: Option<&str>,
+    ) -> Result<()> {
+        self.client
+            .request_password_reset_with_locale(
+                &self.org_id,
+                &self.app_id,
+                &self.collection,
+                email,
+                locale,
+            )
             .await
     }
 
@@ -100,6 +135,37 @@ impl<'a> ScopedAppAuthClient<'a> {
     pub async fn request_email_change(&self, new_email: &str) -> Result<()> {
         self.client
             .request_email_change(&self.org_id, &self.app_id, &self.collection, new_email)
+            .await
+    }
+
+    /// Request an email change for the current app user in one language for that mail only.
+    pub async fn request_email_change_with_locale(
+        &self,
+        new_email: &str,
+        locale: Option<&str>,
+    ) -> Result<()> {
+        self.client
+            .request_email_change_with_locale(
+                &self.org_id,
+                &self.app_id,
+                &self.collection,
+                new_email,
+                locale,
+            )
+            .await
+    }
+
+    /// Request a magic-link sign-in mail in one language for that mail only.
+    pub async fn request_magic_link(&self, email: &str, locale: Option<&str>) -> Result<()> {
+        self.client
+            .request_magic_link(&self.org_id, &self.app_id, &self.collection, email, locale)
+            .await
+    }
+
+    /// Update the current app user's own auth record (today: `locale`).
+    pub async fn update_me(&self, body: &UpdateMeRequest) -> Result<serde_json::Value> {
+        self.client
+            .update_me(&self.org_id, &self.app_id, &self.collection, body)
             .await
     }
 

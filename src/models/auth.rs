@@ -33,6 +33,16 @@ pub enum AppLoginResult {
     MfaRequired(MfaChallenge),
 }
 
+/// Request body of `PATCH .../auth/{collection}/me`: today the only writable
+/// field of an app user's own auth record is `locale`, the language of their
+/// auth mails (stored normalised on the record). Omitted from the JSON when
+/// `None`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct UpdateMeRequest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
+}
+
 /// A platform or app user.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct User {
