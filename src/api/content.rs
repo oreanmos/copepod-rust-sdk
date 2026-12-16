@@ -1,6 +1,6 @@
-//! Content types, entry drafts and website settings (copepod
-//! `docs/api-integration-reference.md`, "Content"). Publishing and versions are in
-//! `content_versions`. Admin routes: an organisation admin's session or an API key with
+//! Content types, entries and website settings (copepod
+//! `docs/api-integration-reference.md`, "Content"). Discarding, publishing and versions are
+//! in `content_versions`. Admin routes: an organisation admin's session or an API key with
 //! `content:*` scopes.
 
 use reqwest::Method;
@@ -11,8 +11,9 @@ use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
-    ContentEntriesQuery, ContentEntry, ContentEntryList, ContentTypeInfo, ContentTypeInput,
-    ContentTypePutResult, ContentTypeSummary, ItemsResponse,
+    ContentEntriesQuery, ContentEntry, ContentEntryList, ContentSettings, ContentSettingsUpdate,
+    ContentTypeInfo, ContentTypeInput, ContentTypePutResult, ContentTypeSummary,
+    ContentWebhookTest, ItemsResponse,
 };
 
 pub(crate) fn content_base(org_id: &str, app_id: &str) -> Result<String> {
@@ -244,21 +245,41 @@ impl CopepodClient {
         self.content_json(Method::PUT, &path, Some(&body)).await
     }
 
-    /// Throw the draft away, keeping the last published values
-    /// (`DELETE …/content/entries/{id}/draft?rev=`, `content:write`).
-    ///
-    /// Errors: 409 `content_revision_conflict`, `content_never_published` (delete the entry
-    /// instead) or `content_scheduled`.
-    pub async fn discard_content_draft(
+    /// Read the website settings (`GET …/content/settings`, `content:manage`). The
+    /// `webhook_secret` is never in this answer. Errors: 403 without the scope.
+    pub async fn get_content_settings(
         &self,
         org_id: &str,
         app_id: &str,
-        entry_id: &str,
-        rev: i64,
-    ) -> Result<ContentEntry> {
-        let path = format!("{}/draft", entry_path(org_id, app_id, entry_id)?);
-        let request = self.content_request(Method::DELETE, &path).await?;
-        let request = request.query(&[("rev", rev.to_string())]);
-        CopepodClient::handle_response_pub(request.send().await?).await
+    ) -> Result<ContentSettings> {
+        let path = format!("{}/settings", content_base(org_id, app_id)?);
+        self.content_json(Method::GET, &path, None::<&()>).await
+    }
+
+    /// Save the website settings (`PUT …/content/settings`, `content:manage`).
+    ///
+    /// When this first creates the webhook, the answer holds `webhook_secret` **once**: store
+    /// it straight away. Errors: 400 `content_bad_settings`.
+    pub async fn put_content_settings(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        update: &ContentSettingsUpdate,
+    ) -> Result<ContentSettings> {
+        let path = format!("{}/settings", content_base(org_id, app_id)?);
+        self.content_json(Method::PUT, &path, Some(update)).await
+    }
+
+    /// Send a test event to the website's webhook
+    /// (`POST …/content/settings/test-webhook`, `content:manage`).
+    ///
+    /// Errors: 409 `content_bad_settings` when no webhook is set.
+    pub async fn test_content_webhook(
+        &self,
+        org_id: &str,
+        app_id: &str,
+    ) -> Result<ContentWebhookTest> {
+        let path = format!("{}/settings/test-webhook", content_base(org_id, app_id)?);
+        self.content_json(Method::POST, &path, None::<&()>).await
     }
 }

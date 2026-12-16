@@ -7,8 +7,9 @@ use crate::error::Result;
 use crate::models::{
     ContentEntriesQuery, ContentEntry, ContentEntryList, ContentMedia, ContentMediaDetail,
     ContentMediaList, ContentMediaQuery, ContentMediaUpdate, ContentPublishRequest,
-    ContentTypeInfo, ContentTypeInput, ContentTypePutResult, ContentTypeSummary, ContentVersion,
-    ContentVersionSummary, ItemsResponse,
+    ContentSettings, ContentSettingsUpdate, ContentTypeInfo, ContentTypeInput,
+    ContentTypePutResult, ContentTypeSummary, ContentVersion, ContentVersionSummary,
+    ContentWebhookTest, ItemsResponse,
 };
 
 /// Content-management helpers bound to an organization and application.
@@ -256,6 +257,27 @@ impl<'a> ScopedContentClient<'a> {
     pub async fn view_media(&self, media_id: &str, width: Option<u32>) -> Result<Bytes> {
         self.client
             .view_content_media(&self.org_id, &self.app_id, media_id, width)
+            .await
+    }
+
+    /// Read the website settings. See [`CopepodClient::get_content_settings`].
+    pub async fn settings(&self) -> Result<ContentSettings> {
+        self.client
+            .get_content_settings(&self.org_id, &self.app_id)
+            .await
+    }
+
+    /// Save the website settings. See [`CopepodClient::put_content_settings`].
+    pub async fn put_settings(&self, update: &ContentSettingsUpdate) -> Result<ContentSettings> {
+        self.client
+            .put_content_settings(&self.org_id, &self.app_id, update)
+            .await
+    }
+
+    /// Send a test event to the website. See [`CopepodClient::test_content_webhook`].
+    pub async fn test_webhook(&self) -> Result<ContentWebhookTest> {
+        self.client
+            .test_content_webhook(&self.org_id, &self.app_id)
             .await
     }
 }

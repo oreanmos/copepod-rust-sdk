@@ -1,4 +1,4 @@
-//! Publishing, versions and the end of an entry (copepod `docs/api-integration-reference.md`,
+//! Discarding, publishing, versions and the end of an entry (copepod `docs/api-integration-reference.md`,
 //! "Content"; reference §7 "What each action does").
 //!
 //! None of these is retried by the SDK: a retry after a lost answer would publish or
@@ -45,6 +45,24 @@ fn version_path(org_id: &str, app_id: &str, entry_id: &str, version: u32) -> Res
 }
 
 impl CopepodClient {
+    /// Throw the draft away, keeping the last published values
+    /// (`DELETE …/content/entries/{id}/draft?rev=`, `content:write`).
+    ///
+    /// Errors: 409 `content_revision_conflict`, `content_never_published` (delete the entry
+    /// instead) or `content_scheduled`.
+    pub async fn discard_content_draft(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        entry_id: &str,
+        rev: i64,
+    ) -> Result<ContentEntry> {
+        let path = format!("{}/draft", entry_path(org_id, app_id, entry_id)?);
+        let request = self.content_request(Method::DELETE, &path).await?;
+        let request = request.query(&[("rev", rev.to_string())]);
+        CopepodClient::handle_response_pub(request.send().await?).await
+    }
+
     /// Publish an entry now, or at `request.at`
     /// (`POST …/content/entries/{id}/publish`, `content:publish`).
     ///

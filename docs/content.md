@@ -89,3 +89,77 @@ Each code has a constant and a `CopepodError::is_*` helper. For these codes
 Three readers give the details people need most: `content_problems()` (422 `content_invalid`, 400
 `content_bad_type`), `content_revision_conflict_details()` (who saved first) and
 `content_type_changes()` (409 `content_type_destructive`).
+
+## Using the admin methods
+
+Three rules people get wrong:
+
+1. **Drafts are saved whole.** `save_content_draft` replaces the draft; it is not a patch. Start
+   from `entry.draft` (or `entry.live.data` when there is no draft), change it, send all of it.
+2. **Every write after a read sends the `rev` it read.** Save, discard, publish, cancel, take down,
+   restore and delete take it. A stale one is 409 `content_revision_conflict`, which means someone
+   else changed the entry: show who (`content_revision_conflict_details()`) and read it again. Do
+   not fetch a fresh `rev` just to make the write go through; that overwrites their work.
+3. **The webhook secret is shown once.** Only the `put_content_settings` call that first creates
+   the webhook answers `webhook_secret`. Store it straight away.
+
+`publish_content_entry` and `duplicate_content_entry` are not safe to retry blindly: after a lost
+answer, read the entry (or the list) first.
+
+In the examples `content` is `client.app(org_id, app_id).content()`.
+
+### Types
+
+```rust,ignore
+let plan = content.put_type("blog", &input, true).await?; // dry run: plan.changes
+let saved = content.put_type("blog", &input, false).await?;
+```
+
+A destructive change needs `input.allow_destructive = Some(true)`. A type with
+`managed_by: "code"` refuses an `admin` write until a signed-in admin calls `manage_type_here`.
+
+### Entries
+
+```rust,ignore
+let entry = content.create_entry("blog", &json!({ "title": "Hello" }), Some("import:hello")).await?;
+let saved = content.save_draft(&entry.id, entry.rev, &json!({ "title": "Hello", "slug": "hello" })).await?;
+let live = content
+    .publish(&entry.id, &ContentPublishRequest { rev: saved.rev, note: None, at: None })
+    .await?;
+```
+
+A time in `at` must be at least one minute ahead; the server also refuses more than 366 days.
+
+### Versions
+
+```rust,ignore
+let versions = content.list_versions(&entry.id).await?; // newest first
+let restored = content.restore_version(&entry.id, 1, live.rev).await?; // into the draft
+```
+
+### Media
+
+```rust,ignore
+let media = content
+    .upload_media(bytes, "cover.png", "image/png", Some("Three servers"), None)
+    .await?;
+// In entry data: { "cover": { "id": media.id } }, in Markdown: ![alt](media:<id>)
+```
+
+Pictures and PDFs up to 25 MB. SVG is refused.
+
+### Settings
+
+```rust,ignore
+let settings = content
+    .put_settings(&ContentSettingsUpdate {
+        site_url: "https://www.example.com".into(),
+        preview_path: "/api/preview".into(),
+        webhook_path: "/api/content-changed".into(),
+        keep_versions: 50,
+    })
+    .await?;
+if let Some(secret) = &settings.webhook_secret {
+    store_secret(secret); // never shown again
+}
+```

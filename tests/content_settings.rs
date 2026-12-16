@@ -101,9 +101,11 @@ async fn test_webhook_reads_the_result_with_and_without_a_status() {
         .await;
     Mock::given(method("POST"))
         .and(path(at))
-        .respond_with(ResponseTemplate::new(200).set_body_json(
-            json!({ "delivered": false, "status": null, "message": "No answer." }),
-        ))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(
+                json!({ "delivered": false, "status": null, "message": "No answer." }),
+            ),
+        )
         .mount(&server)
         .await;
     let client = client(&server, None);
