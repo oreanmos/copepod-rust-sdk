@@ -2,7 +2,7 @@ use crate::client::CopepodClient;
 
 use super::{
     ScopedAiClient, ScopedAnalyticsClient, ScopedAppAuthClient, ScopedAudienceClient,
-    ScopedEmailClient, ScopedMigrationClient, ScopedOwnerAudienceClient,
+    ScopedContentClient, ScopedEmailClient, ScopedMigrationClient, ScopedOwnerAudienceClient,
     ScopedRecordCollectionClient, ScopedTrustClient,
 };
 
@@ -70,6 +70,11 @@ impl<'a> ScopedAppClient<'a> {
     /// Return transactional email helpers bound to this application.
     pub fn email(&self) -> ScopedEmailClient<'a> {
         ScopedEmailClient::new(self.client, &self.org_id, &self.app_id)
+    }
+
+    /// Return content-management helpers bound to this application.
+    pub fn content(&self) -> ScopedContentClient<'a> {
+        ScopedContentClient::new(self.client, &self.org_id, &self.app_id)
     }
 
     /// Return audience helpers (leads and announcements) bound to this application.

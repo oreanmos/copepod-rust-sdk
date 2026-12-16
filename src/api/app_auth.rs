@@ -76,7 +76,7 @@ impl CopepodClient {
         let resp: AuthResponse =
             serde_json::from_value(raw).map_err(crate::error::CopepodError::Deserialize)?;
         self.token_store
-            .set(TokenPair {
+            .set_app_session(TokenPair {
                 token: resp.token.clone(),
                 refresh_token: resp.refresh_token.clone(),
                 expires_at: None,
@@ -135,7 +135,7 @@ impl CopepodClient {
         let body = serde_json::json!({ "refresh_token": pair.refresh_token });
         let resp: AuthResponse = self.post(&path, &body).await?;
         self.token_store
-            .set(TokenPair {
+            .set_app_session(TokenPair {
                 token: resp.token.clone(),
                 refresh_token: resp.refresh_token.clone(),
                 expires_at: None,

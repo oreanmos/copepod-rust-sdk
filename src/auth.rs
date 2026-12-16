@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use chrono::{DateTime, Utc};
 use tokio::sync::RwLock;
 
@@ -23,12 +25,14 @@ impl std::fmt::Debug for TokenPair {
 #[derive(Debug, Default)]
 pub struct TokenStore {
     inner: RwLock<Option<TokenPair>>,
+    app_session: AtomicBool,
 }
 
 impl TokenStore {
     pub fn new() -> Self {
         Self {
             inner: RwLock::new(None),
+            app_session: AtomicBool::new(false),
         }
     }
 
@@ -36,6 +40,7 @@ impl TokenStore {
     pub fn with_token(pair: TokenPair) -> Self {
         Self {
             inner: RwLock::new(Some(pair)),
+            app_session: AtomicBool::new(false),
         }
     }
 
@@ -43,6 +48,19 @@ impl TokenStore {
     pub async fn set(&self, pair: TokenPair) {
         let mut guard = self.inner.write().await;
         *guard = Some(pair);
+        self.app_session.store(false, Ordering::SeqCst);
+    }
+
+    /// Store the token pair of an app user's sign-in.
+    pub(crate) async fn set_app_session(&self, pair: TokenPair) {
+        let mut guard = self.inner.write().await;
+        *guard = Some(pair);
+        self.app_session.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the stored tokens came from an app user's sign-in.
+    pub(crate) fn is_app_session(&self) -> bool {
+        self.app_session.load(Ordering::SeqCst)
     }
 
     /// Retrieve the current token pair, if any.

@@ -1,5 +1,7 @@
 use thiserror::Error;
 
+mod content;
+pub use content::*;
 mod products;
 pub use products::*;
 

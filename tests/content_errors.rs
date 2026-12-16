@@ -38,31 +38,156 @@ fn codes() -> Vec<(u16, &'static str, &'static str, Helper)> {
         };
     }
     vec![
-        row!(400, CONTENT_BAD_QUERY_CODE, "content_bad_query", is_content_bad_query),
-        row!(400, CONTENT_BAD_TYPE_CODE, "content_bad_type", is_content_bad_type),
-        row!(400, CONTENT_BAD_SETTINGS_CODE, "content_bad_settings", is_content_bad_settings),
-        row!(401, CONTENT_PREVIEW_INVALID_CODE, "content_preview_invalid", is_content_preview_invalid),
-        row!(404, CONTENT_NOT_FOUND_CODE, "content_not_found", is_content_not_found),
-        row!(404, CONTENT_TYPE_NOT_FOUND_CODE, "content_type_not_found", is_content_type_not_found),
-        row!(404, CONTENT_ENTRY_NOT_FOUND_CODE, "content_entry_not_found", is_content_entry_not_found),
-        row!(404, CONTENT_MEDIA_NOT_FOUND_CODE, "content_media_not_found", is_content_media_not_found),
-        row!(409, CONTENT_REVISION_CONFLICT_CODE, "content_revision_conflict", is_content_revision_conflict),
-        row!(409, CONTENT_SCHEDULED_CODE, "content_scheduled", is_content_scheduled),
-        row!(409, CONTENT_SLUG_TAKEN_CODE, "content_slug_taken", is_content_slug_taken),
-        row!(409, CONTENT_NOTHING_TO_PUBLISH_CODE, "content_nothing_to_publish", is_content_nothing_to_publish),
-        row!(409, CONTENT_NEVER_PUBLISHED_CODE, "content_never_published", is_content_never_published),
-        row!(409, CONTENT_ENTRY_LIVE_CODE, "content_entry_live", is_content_entry_live),
-        row!(409, CONTENT_SINGLE_EXISTS_CODE, "content_single_exists", is_content_single_exists),
-        row!(409, CONTENT_TYPE_IN_USE_CODE, "content_type_in_use", is_content_type_in_use),
-        row!(409, CONTENT_TYPE_DESTRUCTIVE_CODE, "content_type_destructive", is_content_type_destructive),
-        row!(409, CONTENT_TYPE_MANAGED_BY_CODE_CODE, "content_type_managed_by_code", is_content_type_managed_by_code),
-        row!(409, CONTENT_MANAGED_CODE, "content_managed", is_content_managed),
-        row!(409, CONTENT_MEDIA_IN_USE_CODE, "content_media_in_use", is_content_media_in_use),
-        row!(409, CONTENT_NO_SITE_URL_CODE, "content_no_site_url", is_content_no_site_url),
-        row!(413, CONTENT_TOO_LARGE_CODE, "content_too_large", is_content_too_large),
-        row!(415, CONTENT_MEDIA_TYPE_CODE, "content_media_type", is_content_media_type),
-        row!(422, CONTENT_INVALID_CODE, "content_invalid", is_content_invalid),
-        row!(503, CONTENT_UPGRADING_CODE, "content_upgrading", is_content_upgrading),
+        row!(
+            400,
+            CONTENT_BAD_QUERY_CODE,
+            "content_bad_query",
+            is_content_bad_query
+        ),
+        row!(
+            400,
+            CONTENT_BAD_TYPE_CODE,
+            "content_bad_type",
+            is_content_bad_type
+        ),
+        row!(
+            400,
+            CONTENT_BAD_SETTINGS_CODE,
+            "content_bad_settings",
+            is_content_bad_settings
+        ),
+        row!(
+            401,
+            CONTENT_PREVIEW_INVALID_CODE,
+            "content_preview_invalid",
+            is_content_preview_invalid
+        ),
+        row!(
+            404,
+            CONTENT_NOT_FOUND_CODE,
+            "content_not_found",
+            is_content_not_found
+        ),
+        row!(
+            404,
+            CONTENT_TYPE_NOT_FOUND_CODE,
+            "content_type_not_found",
+            is_content_type_not_found
+        ),
+        row!(
+            404,
+            CONTENT_ENTRY_NOT_FOUND_CODE,
+            "content_entry_not_found",
+            is_content_entry_not_found
+        ),
+        row!(
+            404,
+            CONTENT_MEDIA_NOT_FOUND_CODE,
+            "content_media_not_found",
+            is_content_media_not_found
+        ),
+        row!(
+            409,
+            CONTENT_REVISION_CONFLICT_CODE,
+            "content_revision_conflict",
+            is_content_revision_conflict
+        ),
+        row!(
+            409,
+            CONTENT_SCHEDULED_CODE,
+            "content_scheduled",
+            is_content_scheduled
+        ),
+        row!(
+            409,
+            CONTENT_SLUG_TAKEN_CODE,
+            "content_slug_taken",
+            is_content_slug_taken
+        ),
+        row!(
+            409,
+            CONTENT_NOTHING_TO_PUBLISH_CODE,
+            "content_nothing_to_publish",
+            is_content_nothing_to_publish
+        ),
+        row!(
+            409,
+            CONTENT_NEVER_PUBLISHED_CODE,
+            "content_never_published",
+            is_content_never_published
+        ),
+        row!(
+            409,
+            CONTENT_ENTRY_LIVE_CODE,
+            "content_entry_live",
+            is_content_entry_live
+        ),
+        row!(
+            409,
+            CONTENT_SINGLE_EXISTS_CODE,
+            "content_single_exists",
+            is_content_single_exists
+        ),
+        row!(
+            409,
+            CONTENT_TYPE_IN_USE_CODE,
+            "content_type_in_use",
+            is_content_type_in_use
+        ),
+        row!(
+            409,
+            CONTENT_TYPE_DESTRUCTIVE_CODE,
+            "content_type_destructive",
+            is_content_type_destructive
+        ),
+        row!(
+            409,
+            CONTENT_TYPE_MANAGED_BY_CODE_CODE,
+            "content_type_managed_by_code",
+            is_content_type_managed_by_code
+        ),
+        row!(
+            409,
+            CONTENT_MANAGED_CODE,
+            "content_managed",
+            is_content_managed
+        ),
+        row!(
+            409,
+            CONTENT_MEDIA_IN_USE_CODE,
+            "content_media_in_use",
+            is_content_media_in_use
+        ),
+        row!(
+            409,
+            CONTENT_NO_SITE_URL_CODE,
+            "content_no_site_url",
+            is_content_no_site_url
+        ),
+        row!(
+            413,
+            CONTENT_TOO_LARGE_CODE,
+            "content_too_large",
+            is_content_too_large
+        ),
+        row!(
+            415,
+            CONTENT_MEDIA_TYPE_CODE,
+            "content_media_type",
+            is_content_media_type
+        ),
+        row!(
+            422,
+            CONTENT_INVALID_CODE,
+            "content_invalid",
+            is_content_invalid
+        ),
+        row!(
+            503,
+            CONTENT_UPGRADING_CODE,
+            "content_upgrading",
+            is_content_upgrading
+        ),
     ]
 }
 
@@ -75,7 +200,11 @@ async fn every_content_code_has_a_constant_a_helper_and_keeps_its_inner_details(
         let err = error_for(*status, wire, json!({ "marker": wire })).await;
         assert!(helper(&err), "{wire}: {err:?}");
         assert_eq!(err.api_status(), Some(*status), "{wire}");
-        assert_eq!(err.api_details(), Some(&json!({ "marker": wire })), "{wire}");
+        assert_eq!(
+            err.api_details(),
+            Some(&json!({ "marker": wire })),
+            "{wire}"
+        );
         let others = all.iter().filter(|(_, _, w, h)| w != wire && h(&err));
         assert_eq!(others.count(), 0, "{wire} matches another helper");
     }

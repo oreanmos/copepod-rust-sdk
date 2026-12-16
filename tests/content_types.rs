@@ -127,7 +127,9 @@ async fn signed_in_app_user(server: &MockServer, api_key: Option<&str>) -> Copep
             "/api/platform/orgs/o1/apps/a1/auth/users/auth-with-password",
         ))
         .respond_with(ResponseTemplate::new(200).set_body_json(
-            json!({ "token": "app-user-token", "refresh_token": "app-refresh", "record": {} }),
+            json!({ "token": "app-user-token", "refresh_token": "app-refresh", "user": {
+                "id": "u1", "email": "a@fixture.copepod.test",
+                "created": "2026-12-01T00:00:00Z", "updated": "2026-12-01T00:00:00Z" } }),
         ))
         .mount(server)
         .await;
@@ -139,7 +141,13 @@ async fn signed_in_app_user(server: &MockServer, api_key: Option<&str>) -> Copep
     }
     let client = builder.build().unwrap();
     client
-        .app_login("o1", "a1", "users", "a@fixture.copepod.test", "test-password")
+        .app_login(
+            "o1",
+            "a1",
+            "users",
+            "a@fixture.copepod.test",
+            "test-password",
+        )
         .await
         .unwrap();
     client

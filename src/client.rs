@@ -475,9 +475,9 @@ impl CopepodClient {
             return Err(error);
         }
         let (code, message) = decode_error_body(&bytes);
-        // Only the rollout capacity, checkout_pending, revision_conflict and
-        // credits_exhausted errors get the dedicated variant; every other error keeps the `Api` shape consumers
-        // already match on.
+        // Only the rollout capacity, checkout_pending, revision_conflict,
+        // credits_exhausted and content-management errors get the dedicated variant; every
+        // other error keeps the `Api` shape consumers already match on.
         let body = serde_json::from_slice::<serde_json::Value>(&bytes).ok();
         let details = match code.as_deref() {
             Some(
@@ -500,6 +500,9 @@ impl CopepodClient {
                 | crate::error::PRODUCT_INVALID_CODE
                 | crate::error::IDENTITY_CONFLICT_CODE,
             ) => body.filter(|value| value.is_object()),
+            Some(code) if crate::error::CONTENT_DETAIL_CODES.contains(&code) => body
+                .and_then(|value| value.get("details").cloned())
+                .filter(|details| !details.is_null()),
             _ => None,
         };
         Err(match details {
