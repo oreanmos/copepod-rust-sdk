@@ -1,7 +1,12 @@
+use chrono::{DateTime, Utc};
+use serde_json::Value;
+
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
-    ContentTypeInfo, ContentTypeInput, ContentTypePutResult, ContentTypeSummary, ItemsResponse,
+    ContentEntriesQuery, ContentEntry, ContentEntryList, ContentPublishRequest, ContentTypeInfo,
+    ContentTypeInput, ContentTypePutResult, ContentTypeSummary, ContentVersion,
+    ContentVersionSummary, ItemsResponse,
 };
 
 /// Content-management helpers bound to an organization and application.
@@ -58,6 +63,123 @@ impl<'a> ScopedContentClient<'a> {
     pub async fn delete_type(&self, type_name: &str) -> Result<()> {
         self.client
             .delete_content_type(&self.org_id, &self.app_id, type_name)
+            .await
+    }
+
+    /// List the entries of a type. See [`CopepodClient::list_content_entries`].
+    pub async fn list_entries(
+        &self,
+        type_name: &str,
+        query: &ContentEntriesQuery,
+    ) -> Result<ContentEntryList> {
+        self.client
+            .list_content_entries(&self.org_id, &self.app_id, type_name, query)
+            .await
+    }
+
+    /// Create a draft entry. See [`CopepodClient::create_content_entry`].
+    pub async fn create_entry(
+        &self,
+        type_name: &str,
+        data: &Value,
+        idempotency_key: Option<&str>,
+    ) -> Result<ContentEntry> {
+        self.client
+            .create_content_entry(&self.org_id, &self.app_id, type_name, data, idempotency_key)
+            .await
+    }
+
+    /// Read one entry. See [`CopepodClient::get_content_entry`].
+    pub async fn get_entry(&self, entry_id: &str) -> Result<ContentEntry> {
+        self.client
+            .get_content_entry(&self.org_id, &self.app_id, entry_id)
+            .await
+    }
+
+    /// Save the whole draft of an entry. See [`CopepodClient::save_content_draft`].
+    pub async fn save_draft(&self, entry_id: &str, rev: i64, data: &Value) -> Result<ContentEntry> {
+        self.client
+            .save_content_draft(&self.org_id, &self.app_id, entry_id, rev, data)
+            .await
+    }
+
+    /// Throw the draft away. See [`CopepodClient::discard_content_draft`].
+    pub async fn discard_draft(&self, entry_id: &str, rev: i64) -> Result<ContentEntry> {
+        self.client
+            .discard_content_draft(&self.org_id, &self.app_id, entry_id, rev)
+            .await
+    }
+
+    /// Publish now or later. See [`CopepodClient::publish_content_entry`].
+    pub async fn publish(
+        &self,
+        entry_id: &str,
+        request: &ContentPublishRequest,
+    ) -> Result<ContentEntry> {
+        self.client
+            .publish_content_entry(&self.org_id, &self.app_id, entry_id, request)
+            .await
+    }
+
+    /// Cancel a waiting publish or take-down. See [`CopepodClient::cancel_content_schedule`].
+    pub async fn cancel_schedule(&self, entry_id: &str, rev: i64) -> Result<ContentEntry> {
+        self.client
+            .cancel_content_schedule(&self.org_id, &self.app_id, entry_id, rev)
+            .await
+    }
+
+    /// Take an entry off the website. See [`CopepodClient::unpublish_content_entry`].
+    pub async fn unpublish(
+        &self,
+        entry_id: &str,
+        rev: i64,
+        at: Option<DateTime<Utc>>,
+    ) -> Result<ContentEntry> {
+        self.client
+            .unpublish_content_entry(&self.org_id, &self.app_id, entry_id, rev, at)
+            .await
+    }
+
+    /// Copy an entry as a new draft. See [`CopepodClient::duplicate_content_entry`].
+    pub async fn duplicate(&self, entry_id: &str) -> Result<ContentEntry> {
+        self.client
+            .duplicate_content_entry(&self.org_id, &self.app_id, entry_id)
+            .await
+    }
+
+    /// Delete an entry that is not live. See [`CopepodClient::delete_content_entry`].
+    pub async fn delete_entry(&self, entry_id: &str, rev: i64) -> Result<()> {
+        self.client
+            .delete_content_entry(&self.org_id, &self.app_id, entry_id, rev)
+            .await
+    }
+
+    /// List the published versions. See [`CopepodClient::list_content_versions`].
+    pub async fn list_versions(
+        &self,
+        entry_id: &str,
+    ) -> Result<ItemsResponse<ContentVersionSummary>> {
+        self.client
+            .list_content_versions(&self.org_id, &self.app_id, entry_id)
+            .await
+    }
+
+    /// Read one version. See [`CopepodClient::get_content_version`].
+    pub async fn get_version(&self, entry_id: &str, version: u32) -> Result<ContentVersion> {
+        self.client
+            .get_content_version(&self.org_id, &self.app_id, entry_id, version)
+            .await
+    }
+
+    /// Copy a version into the draft. See [`CopepodClient::restore_content_version`].
+    pub async fn restore_version(
+        &self,
+        entry_id: &str,
+        version: u32,
+        rev: i64,
+    ) -> Result<ContentEntry> {
+        self.client
+            .restore_content_version(&self.org_id, &self.app_id, entry_id, version, rev)
             .await
     }
 }

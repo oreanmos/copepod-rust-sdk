@@ -4,13 +4,15 @@
 //! `content:*` scopes.
 
 use reqwest::Method;
+use serde_json::{json, Value};
 
 use super::spaces::base;
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
-    ContentTypeInfo, ContentTypeInput, ContentTypePutResult, ContentTypeSummary, ItemsResponse,
+    ContentEntriesQuery, ContentEntry, ContentEntryList, ContentTypeInfo, ContentTypeInput,
+    ContentTypePutResult, ContentTypeSummary, ItemsResponse,
 };
 
 pub(crate) fn content_base(org_id: &str, app_id: &str) -> Result<String> {
@@ -38,6 +40,48 @@ fn type_path(org_id: &str, app_id: &str, type_name: &str) -> Result<String> {
         base = content_base(org_id, app_id)?,
         name = type_segment(type_name)?
     ))
+}
+
+pub(crate) fn entry_path(org_id: &str, app_id: &str, entry_id: &str) -> Result<String> {
+    Ok(route!(
+        "{base}/entries/{entry_id}",
+        entry_id;
+        base = content_base(org_id, app_id)?
+    ))
+}
+
+/// An `Idempotency-Key`: 1 to 160 of `A-Z a-z 0-9 _ . : -` (reference §7).
+fn validate_idempotency_key(key: &str) -> Result<()> {
+    let ok = (1..=160).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b':' | b'-'));
+    if !ok {
+        return Err(CopepodError::InvalidArgument(
+            "Idempotency-Key must be 1 to 160 characters of letters, digits, '_', '.', ':' or '-'"
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
+fn entry_query(query: &ContentEntriesQuery) -> Result<Vec<(&'static str, String)>> {
+    if query.per_page.is_some_and(|n| n > 100) {
+        return Err(CopepodError::InvalidArgument(
+            "per_page must be at most 100".into(),
+        ));
+    }
+    let params = [
+        ("status", query.status.clone()),
+        ("q", query.q.clone()),
+        ("page", query.page.map(|n| n.to_string())),
+        ("per_page", query.per_page.map(|n| n.to_string())),
+        ("sort", query.sort.clone()),
+    ];
+    Ok(params
+        .into_iter()
+        .filter_map(|(name, value)| Some((name, value?)))
+        .collect())
 }
 
 impl CopepodClient {
@@ -121,5 +165,100 @@ impl CopepodClient {
         let path = type_path(org_id, app_id, type_name)?;
         let request = self.content_request(Method::DELETE, &path).await?;
         CopepodClient::handle_empty_response(request.send().await?).await
+    }
+
+    /// List the entries of a type with the counts per state
+    /// (`GET …/content/types/{type}/entries`, `content:write`). `per_page` is at most 100.
+    ///
+    /// Errors: 404 `content_type_not_found`.
+    pub async fn list_content_entries(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        type_name: &str,
+        query: &ContentEntriesQuery,
+    ) -> Result<ContentEntryList> {
+        let path = format!("{}/entries", type_path(org_id, app_id, type_name)?);
+        let params = entry_query(query)?;
+        let mut request = self.content_request(Method::GET, &path).await?;
+        if !params.is_empty() {
+            request = request.query(&params);
+        }
+        CopepodClient::handle_response_pub(request.send().await?).await
+    }
+
+    /// Create a draft entry (`POST …/content/types/{type}/entries`, `content:write`).
+    ///
+    /// With an `idempotency_key` (1 to 160 characters of letters, digits, `_`, `.`, `:`, `-`)
+    /// the same key within 24 hours returns the same entry. Errors: 404
+    /// `content_type_not_found`, 409 `content_single_exists`, 413 `content_too_large`.
+    pub async fn create_content_entry(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        type_name: &str,
+        data: &Value,
+        idempotency_key: Option<&str>,
+    ) -> Result<ContentEntry> {
+        let path = format!("{}/entries", type_path(org_id, app_id, type_name)?);
+        if let Some(key) = idempotency_key {
+            validate_idempotency_key(key)?;
+        }
+        let mut request = self.content_request(Method::POST, &path).await?;
+        if let Some(key) = idempotency_key {
+            request = request.header("Idempotency-Key", key);
+        }
+        let request = request.json(&json!({ "data": data }));
+        CopepodClient::handle_response_pub(request.send().await?).await
+    }
+
+    /// Read one entry with its draft, live version, problems and warnings
+    /// (`GET …/content/entries/{id}`, `content:write`).
+    ///
+    /// Errors: 404 `content_entry_not_found`.
+    pub async fn get_content_entry(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        entry_id: &str,
+    ) -> Result<ContentEntry> {
+        let path = entry_path(org_id, app_id, entry_id)?;
+        self.content_json(Method::GET, &path, None::<&()>).await
+    }
+
+    /// Replace the draft of an entry (`PUT …/content/entries/{id}/draft`, `content:write`).
+    ///
+    /// `data` is the whole draft, not a patch. `rev` is the one you read. The draft may be
+    /// incomplete. Errors: 409 `content_revision_conflict` or `content_scheduled`, 413
+    /// `content_too_large`.
+    pub async fn save_content_draft(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        entry_id: &str,
+        rev: i64,
+        data: &Value,
+    ) -> Result<ContentEntry> {
+        let path = format!("{}/draft", entry_path(org_id, app_id, entry_id)?);
+        let body = json!({ "rev": rev, "data": data });
+        self.content_json(Method::PUT, &path, Some(&body)).await
+    }
+
+    /// Throw the draft away, keeping the last published values
+    /// (`DELETE …/content/entries/{id}/draft?rev=`, `content:write`).
+    ///
+    /// Errors: 409 `content_revision_conflict`, `content_never_published` (delete the entry
+    /// instead) or `content_scheduled`.
+    pub async fn discard_content_draft(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        entry_id: &str,
+        rev: i64,
+    ) -> Result<ContentEntry> {
+        let path = format!("{}/draft", entry_path(org_id, app_id, entry_id)?);
+        let request = self.content_request(Method::DELETE, &path).await?;
+        let request = request.query(&[("rev", rev.to_string())]);
+        CopepodClient::handle_response_pub(request.send().await?).await
     }
 }

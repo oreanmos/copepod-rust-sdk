@@ -307,7 +307,10 @@ async fn publish_with_problems_lists_them() {
         .unwrap_err();
 
     assert!(err.is_content_invalid());
-    assert_eq!(err.content_problems().unwrap()[0].field, "sections.0.heading");
+    assert_eq!(
+        err.content_problems().unwrap()[0].field,
+        "sections.0.heading"
+    );
 }
 
 #[tokio::test]
@@ -467,28 +470,62 @@ async fn bad_arguments_are_refused_before_sending() {
     let long = "k".repeat(161);
 
     let errors: Vec<CopepodError> = vec![
-        c.list_content_entries("o1", "a1", id, &none).await.unwrap_err(),
-        c.list_content_entries("o1", "a1", "blog", &too_many).await.unwrap_err(),
-        c.create_content_entry("o1", "a1", id, &data, None).await.unwrap_err(),
-        c.create_content_entry("o1", "a1", "blog", &data, Some("")).await.unwrap_err(),
-        c.create_content_entry("o1", "a1", "blog", &data, Some("a b")).await.unwrap_err(),
-        c.create_content_entry("o1", "a1", "blog", &data, Some(&long)).await.unwrap_err(),
+        c.list_content_entries("o1", "a1", id, &none)
+            .await
+            .unwrap_err(),
+        c.list_content_entries("o1", "a1", "blog", &too_many)
+            .await
+            .unwrap_err(),
+        c.create_content_entry("o1", "a1", id, &data, None)
+            .await
+            .unwrap_err(),
+        c.create_content_entry("o1", "a1", "blog", &data, Some(""))
+            .await
+            .unwrap_err(),
+        c.create_content_entry("o1", "a1", "blog", &data, Some("a b"))
+            .await
+            .unwrap_err(),
+        c.create_content_entry("o1", "a1", "blog", &data, Some(&long))
+            .await
+            .unwrap_err(),
         c.get_content_entry("o1", "a1", id).await.unwrap_err(),
-        c.save_content_draft("o1", "a1", id, 1, &data).await.unwrap_err(),
-        c.discard_content_draft("o1", "a1", id, 1).await.unwrap_err(),
-        c.publish_content_entry("o1", "a1", id, &publish(None)).await.unwrap_err(),
-        c.publish_content_entry("o1", "a1", "e1", &publish(past)).await.unwrap_err(),
-        c.publish_content_entry("o1", "a1", "e1", &publish(too_close)).await.unwrap_err(),
-        c.cancel_content_schedule("o1", "a1", id, 1).await.unwrap_err(),
-        c.unpublish_content_entry("o1", "a1", id, 1, None).await.unwrap_err(),
-        c.unpublish_content_entry("o1", "a1", "e1", 1, past).await.unwrap_err(),
+        c.save_content_draft("o1", "a1", id, 1, &data)
+            .await
+            .unwrap_err(),
+        c.discard_content_draft("o1", "a1", id, 1)
+            .await
+            .unwrap_err(),
+        c.publish_content_entry("o1", "a1", id, &publish(None))
+            .await
+            .unwrap_err(),
+        c.publish_content_entry("o1", "a1", "e1", &publish(past))
+            .await
+            .unwrap_err(),
+        c.publish_content_entry("o1", "a1", "e1", &publish(too_close))
+            .await
+            .unwrap_err(),
+        c.cancel_content_schedule("o1", "a1", id, 1)
+            .await
+            .unwrap_err(),
+        c.unpublish_content_entry("o1", "a1", id, 1, None)
+            .await
+            .unwrap_err(),
+        c.unpublish_content_entry("o1", "a1", "e1", 1, past)
+            .await
+            .unwrap_err(),
         c.duplicate_content_entry("o1", "a1", id).await.unwrap_err(),
         c.delete_content_entry("o1", "a1", id, 1).await.unwrap_err(),
         c.list_content_versions("o1", "a1", id).await.unwrap_err(),
         c.get_content_version("o1", "a1", id, 1).await.unwrap_err(),
-        c.get_content_version("o1", "a1", "e1", 0).await.unwrap_err(),
-        c.restore_content_version("o1", "a1", id, 1, 1).await.unwrap_err(),
-        c.restore_content_version("o1", "a1", "e1", 0, 1).await.unwrap_err(),
+        c.get_content_version("o1", "a1", "e1", 0)
+            .await
+            .unwrap_err(),
+        c.restore_content_version("o1", "a1", id, 1, 1)
+            .await
+            .unwrap_err(),
+        c.restore_content_version("o1", "a1", "e1", 0, 1)
+            .await
+            .unwrap_err(),
     ];
 
     for (i, err) in errors.iter().enumerate() {
