@@ -202,7 +202,13 @@ async fn an_app_user_session_reads_delivery_bare() {
         .await;
     let client = visitor(&server);
     client
-        .app_login("o1", "a1", "users", "a@fixture.copepod.test", "test-password")
+        .app_login(
+            "o1",
+            "a1",
+            "users",
+            "a@fixture.copepod.test",
+            "test-password",
+        )
         .await
         .unwrap();
 
@@ -244,9 +250,7 @@ async fn the_preview_token_goes_in_its_own_header() {
 
     assert!(entry.preview);
     let requests = server.received_requests().await.unwrap();
-    assert!(requests
-        .iter()
-        .all(|r| !r.url.as_str().contains("tok.sig")));
+    assert!(requests.iter().all(|r| !r.url.as_str().contains("tok.sig")));
     let printed = format!("{options:?}");
     assert!(printed.contains("<redacted>"), "{printed}");
     assert!(!printed.contains("tok.sig"), "{printed}");
@@ -297,7 +301,10 @@ async fn list_sends_every_query_parameter() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path(format!("{C}/delivery/blog")))
-        .and(query_param("filter", "topics ~ \"Reliability\" && id != \"a&b\""))
+        .and(query_param(
+            "filter",
+            "topics ~ \"Reliability\" && id != \"a&b\"",
+        ))
         .and(query_param("sort", "-published_at,title"))
         .and(query_param("fields", "title,cover"))
         .and(query_param("expand", "author,team"))
@@ -366,6 +373,9 @@ async fn bad_arguments_are_refused_before_sending() {
         c.create_content_preview_token("o1", "a/b", "e1")
             .await
             .unwrap_err(),
+        c.create_content_preview_token("o1", "a1", "a/b")
+            .await
+            .unwrap_err(),
     ];
 
     for (i, err) in errors.iter().enumerate() {
@@ -411,9 +421,11 @@ async fn an_old_slug_is_followed_to_the_new_one() {
 async fn not_found_is_coded() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
-        .respond_with(ResponseTemplate::new(404).set_body_json(
-            json!({ "code": "content_not_found", "message": "Nothing is here." }),
-        ))
+        .respond_with(
+            ResponseTemplate::new(404).set_body_json(
+                json!({ "code": "content_not_found", "message": "Nothing is here." }),
+            ),
+        )
         .mount(&server)
         .await;
 

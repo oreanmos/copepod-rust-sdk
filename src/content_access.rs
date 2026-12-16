@@ -33,7 +33,6 @@ impl CopepodClient {
     }
 
     /// Delivery routes: the same, but with neither credential the request goes out bare.
-    #[allow(dead_code)] // first used by the delivery routes
     pub(crate) async fn delivery_request(
         &self,
         method: Method,

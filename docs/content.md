@@ -163,3 +163,69 @@ if let Some(secret) = &settings.webhook_secret {
     store_secret(secret); // never shown again
 }
 ```
+
+## Reading content on a website
+
+The website's server holds a key with exactly `content:read content:preview`. Public types need no
+key at all; private ones need it. A key that is sent but wrong is 401 even for public types, and
+the SDK never retries without it.
+
+```rust,ignore
+let client = CopepodClient::builder()
+    .base_url("https://cms.example.com")
+    .api_key(site_key)
+    .build()?;
+let content = client.app(org_id, app_id).content();
+
+// A list with a filter. `per_page` is at most 100.
+let posts = content
+    .delivery_list("blog", &ContentDeliveryQuery {
+        filter: Some("topics ~ \"Reliability\"".into()),
+        fields: vec!["title".into(), "cover".into()],
+        per_page: Some(20),
+        ..Default::default()
+    })
+    .await?;
+
+// One entry, with the author relation expanded.
+let options = ContentDeliveryOptions { expand: vec!["author".into()], ..Default::default() };
+let post = content.delivery_get("blog", slug, &options).await?;
+if post.slug.as_deref() != Some(slug) {
+    return redirect_permanently(post.path); // the slug changed
+}
+
+// Media are paths; make them full URLs for the browser.
+let body = content.absolute_media(post.data["body"].as_str().unwrap_or_default());
+let cover = post.data["cover"]["url"].as_str().map(|p| content.media_url(p)).transpose()?;
+```
+
+- **Old slugs.** The server answers 308 and the SDK follows it, so compare the answer's `slug`
+  with the one you asked for and, when they differ, send your visitor to its `path`. A custom
+  `http_client` that does not follow redirects gets an `Api` error with status 308. The server's
+  `Location` is a path starting `/api/`, so a base URL with its own path prefix needs a proxy that
+  serves `/api/` too for this one case.
+- **Not found.** An unknown type or slug, a private type without a key and an entry that is not
+  live are all the same 404 (`is_content_not_found()`).
+- **Single pages** are read with `delivery_single("home", &options)`; `sitemap()` lists every
+  live address.
+
+## Preview
+
+An admin's "Preview" opens `site_url + preview_path + "?token=…&path=…"` on the website
+(`preview_token` mints the same URL, valid for 30 minutes and one entry). The website takes the
+token from its preview page's query string and passes it on:
+
+```rust,ignore
+let options = ContentDeliveryOptions { preview_token: Some(token), ..Default::default() };
+let draft = content.delivery_get("blog", slug, &options).await?; // draft.preview == true
+```
+
+Never cache a preview answer, and never log the token. A token that is altered, expired or for
+another app, or sent by a caller without `content:preview`, is 401 `content_preview_invalid`; the
+server never falls back to the live entry.
+
+## Caching
+
+Delivery answers carry `Cache-Control` and `ETag` (`public, max-age=60` for public types,
+`private` for others, `no-store` with a preview token). The SDK does not cache. If you cache on
+your side, do it for at most 60 seconds, or refresh when the website webhook arrives.

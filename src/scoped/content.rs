@@ -5,11 +5,12 @@ use serde_json::Value;
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
-    ContentEntriesQuery, ContentEntry, ContentEntryList, ContentMedia, ContentMediaDetail,
-    ContentMediaList, ContentMediaQuery, ContentMediaUpdate, ContentPublishRequest,
-    ContentSettings, ContentSettingsUpdate, ContentTypeInfo, ContentTypeInput,
+    ContentDeliveryEntry, ContentDeliveryOptions, ContentDeliveryQuery, ContentEntriesQuery,
+    ContentEntry, ContentEntryList, ContentMedia, ContentMediaDetail, ContentMediaList,
+    ContentMediaQuery, ContentMediaUpdate, ContentPreviewToken, ContentPublishRequest,
+    ContentSettings, ContentSettingsUpdate, ContentSitemapItem, ContentTypeInfo, ContentTypeInput,
     ContentTypePutResult, ContentTypeSummary, ContentVersion, ContentVersionSummary,
-    ContentWebhookTest, ItemsResponse,
+    ContentWebhookTest, ItemsResponse, ListResult,
 };
 
 /// Content-management helpers bound to an organization and application.
@@ -279,5 +280,64 @@ impl<'a> ScopedContentClient<'a> {
         self.client
             .test_content_webhook(&self.org_id, &self.app_id)
             .await
+    }
+
+    /// Mint a preview token for one entry. See [`CopepodClient::create_content_preview_token`].
+    pub async fn preview_token(&self, entry_id: &str) -> Result<ContentPreviewToken> {
+        self.client
+            .create_content_preview_token(&self.org_id, &self.app_id, entry_id)
+            .await
+    }
+
+    /// Live entries of a type. See [`CopepodClient::list_delivery_entries`].
+    pub async fn delivery_list(
+        &self,
+        type_name: &str,
+        query: &ContentDeliveryQuery,
+    ) -> Result<ListResult<ContentDeliveryEntry>> {
+        self.client
+            .list_delivery_entries(&self.org_id, &self.app_id, type_name, query)
+            .await
+    }
+
+    /// One live entry by slug. See [`CopepodClient::get_delivery_entry`].
+    pub async fn delivery_get(
+        &self,
+        type_name: &str,
+        slug: &str,
+        options: &ContentDeliveryOptions,
+    ) -> Result<ContentDeliveryEntry> {
+        self.client
+            .get_delivery_entry(&self.org_id, &self.app_id, type_name, slug, options)
+            .await
+    }
+
+    /// The entry of a single page. See [`CopepodClient::get_delivery_single`].
+    pub async fn delivery_single(
+        &self,
+        type_name: &str,
+        options: &ContentDeliveryOptions,
+    ) -> Result<ContentDeliveryEntry> {
+        self.client
+            .get_delivery_single(&self.org_id, &self.app_id, type_name, options)
+            .await
+    }
+
+    /// Every live address. See [`CopepodClient::get_delivery_sitemap`].
+    pub async fn sitemap(&self) -> Result<ItemsResponse<ContentSitemapItem>> {
+        self.client
+            .get_delivery_sitemap(&self.org_id, &self.app_id)
+            .await
+    }
+
+    /// The full URL of a delivery media path. See [`CopepodClient::content_media_url`].
+    pub fn media_url(&self, path: &str) -> Result<String> {
+        self.client.content_media_url(path)
+    }
+
+    /// Markdown with its media paths made absolute. See
+    /// [`CopepodClient::absolute_content_media`].
+    pub fn absolute_media(&self, markdown: &str) -> String {
+        self.client.absolute_content_media(markdown)
     }
 }

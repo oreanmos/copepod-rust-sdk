@@ -18,6 +18,7 @@ pub mod cdn;
 pub mod cluster;
 pub mod collections;
 pub mod content;
+pub mod content_delivery;
 pub mod content_media;
 pub mod content_versions;
 pub mod credit_packs;
