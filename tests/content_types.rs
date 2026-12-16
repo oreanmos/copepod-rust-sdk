@@ -424,7 +424,11 @@ async fn invalid_ids_are_refused_before_sending() {
             c.delete_content_type("o1", "a1", bad).await.unwrap_err(),
         ];
         errors.push(c.get_content_type("a/b", "a1", "blog").await.unwrap_err());
-        errors.push(c.delete_content_type("o1", "a/b", "blog").await.unwrap_err());
+        errors.push(
+            c.delete_content_type("o1", "a/b", "blog")
+                .await
+                .unwrap_err(),
+        );
         for err in errors {
             assert!(
                 matches!(err, CopepodError::InvalidArgument(_)),
