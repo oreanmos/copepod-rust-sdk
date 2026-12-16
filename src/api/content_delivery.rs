@@ -15,8 +15,8 @@ use crate::models::{
     ContentSitemapItem, ItemsResponse, ListResult,
 };
 
-/// Longest search text the server accepts.
-const MAX_SEARCH_CHARS: usize = 100;
+/// Search text the server accepts: shorter patterns would scan the whole table for nothing.
+const SEARCH_CHARS: std::ops::RangeInclusive<usize> = 3..=100;
 
 fn invalid<T>(message: &str) -> Result<T> {
     Err(CopepodError::InvalidArgument(message.into()))
@@ -38,9 +38,9 @@ fn list_params(query: &ContentDeliveryQuery) -> Result<Vec<(&'static str, String
     if query
         .q
         .as_ref()
-        .is_some_and(|q| q.chars().count() > MAX_SEARCH_CHARS)
+        .is_some_and(|q| !SEARCH_CHARS.contains(&q.chars().count()))
     {
-        return invalid("q must be at most 100 characters");
+        return invalid("q must be 3 to 100 characters");
     }
     let singles = [
         ("filter", query.filter.clone()),

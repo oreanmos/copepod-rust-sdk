@@ -346,6 +346,10 @@ async fn bad_arguments_are_refused_before_sending() {
     };
     let long = ContentDeliveryQuery {
         q: Some("é".repeat(101)),
+        ..ContentDeliveryQuery::default()
+    };
+    let too_short = ContentDeliveryQuery {
+        q: Some("ab".into()),
         ..Default::default()
     };
     let none = ContentDeliveryQuery::default();
@@ -355,6 +359,9 @@ async fn bad_arguments_are_refused_before_sending() {
             .await
             .unwrap_err(),
         c.list_delivery_entries("o1", "a1", "blog", &long)
+            .await
+            .unwrap_err(),
+        c.list_delivery_entries("o1", "a1", "blog", &too_short)
             .await
             .unwrap_err(),
         c.list_delivery_entries("o1", "a1", "a/b", &none)
