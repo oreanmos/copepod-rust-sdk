@@ -66,10 +66,7 @@ async fn list_media_sends_the_query_and_reads_counts() {
         per_page: Some(50),
     };
 
-    let list = client
-        .list_content_media("o1", "a1", &query)
-        .await
-        .unwrap();
+    let list = client.list_content_media("o1", "a1", &query).await.unwrap();
     let scoped = client.app("o1", "a1").content();
 
     assert_eq!(scoped.list_media(&query).await.unwrap(), list);
@@ -106,7 +103,13 @@ async fn upload_sends_multipart_with_alt() {
         .await
         .unwrap();
     scoped
-        .upload_media(vec![0; TOO_BIG - 1], "max.pdf", "application/pdf", None, None)
+        .upload_media(
+            vec![0; TOO_BIG - 1],
+            "max.pdf",
+            "application/pdf",
+            None,
+            None,
+        )
         .await
         .unwrap();
 
@@ -338,15 +341,7 @@ async fn a_session_client_sends_the_bearer_and_no_key() {
         .unwrap();
 
     client
-        .upload_content_media(
-            "o1",
-            "a1",
-            b"x".to_vec(),
-            "a.png",
-            "image/png",
-            None,
-            None,
-        )
+        .upload_content_media("o1", "a1", b"x".to_vec(), "a.png", "image/png", None, None)
         .await
         .unwrap();
 
@@ -374,7 +369,9 @@ async fn invalid_ids_are_refused_before_sending() {
         c.list_content_media(id, "a1", &ContentMediaQuery::default())
             .await
             .unwrap_err(),
-        c.list_content_media("o1", "a1", &too_many).await.unwrap_err(),
+        c.list_content_media("o1", "a1", &too_many)
+            .await
+            .unwrap_err(),
         c.get_content_media("o1", "a1", id).await.unwrap_err(),
         c.update_content_media("o1", "a1", id, &update)
             .await
@@ -383,7 +380,9 @@ async fn invalid_ids_are_refused_before_sending() {
             .await
             .unwrap_err(),
         c.delete_content_media("o1", "a1", id).await.unwrap_err(),
-        c.view_content_media("o1", "a1", id, None).await.unwrap_err(),
+        c.view_content_media("o1", "a1", id, None)
+            .await
+            .unwrap_err(),
     ];
 
     for (i, err) in errors.iter().enumerate() {

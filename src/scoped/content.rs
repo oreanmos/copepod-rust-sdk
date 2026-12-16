@@ -1,11 +1,13 @@
+use bytes::Bytes;
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
-    ContentEntriesQuery, ContentEntry, ContentEntryList, ContentPublishRequest, ContentTypeInfo,
-    ContentTypeInput, ContentTypePutResult, ContentTypeSummary, ContentVersion,
+    ContentEntriesQuery, ContentEntry, ContentEntryList, ContentMedia, ContentMediaDetail,
+    ContentMediaList, ContentMediaQuery, ContentMediaUpdate, ContentPublishRequest,
+    ContentTypeInfo, ContentTypeInput, ContentTypePutResult, ContentTypeSummary, ContentVersion,
     ContentVersionSummary, ItemsResponse,
 };
 
@@ -180,6 +182,80 @@ impl<'a> ScopedContentClient<'a> {
     ) -> Result<ContentEntry> {
         self.client
             .restore_content_version(&self.org_id, &self.app_id, entry_id, version, rev)
+            .await
+    }
+
+    /// List the media library. See [`CopepodClient::list_content_media`].
+    pub async fn list_media(&self, query: &ContentMediaQuery) -> Result<ContentMediaList> {
+        self.client
+            .list_content_media(&self.org_id, &self.app_id, query)
+            .await
+    }
+
+    /// Upload a picture or PDF. See [`CopepodClient::upload_content_media`].
+    pub async fn upload_media(
+        &self,
+        bytes: Vec<u8>,
+        filename: &str,
+        mime: &str,
+        alt: Option<&str>,
+        caption: Option<&str>,
+    ) -> Result<ContentMedia> {
+        self.client
+            .upload_content_media(
+                &self.org_id,
+                &self.app_id,
+                bytes,
+                filename,
+                mime,
+                alt,
+                caption,
+            )
+            .await
+    }
+
+    /// Read one file and where it is used. See [`CopepodClient::get_content_media`].
+    pub async fn get_media(&self, media_id: &str) -> Result<ContentMediaDetail> {
+        self.client
+            .get_content_media(&self.org_id, &self.app_id, media_id)
+            .await
+    }
+
+    /// Change the description or caption. See [`CopepodClient::update_content_media`].
+    pub async fn update_media(
+        &self,
+        media_id: &str,
+        update: &ContentMediaUpdate,
+    ) -> Result<ContentMedia> {
+        self.client
+            .update_content_media(&self.org_id, &self.app_id, media_id, update)
+            .await
+    }
+
+    /// Replace the file. See [`CopepodClient::replace_content_media_file`].
+    pub async fn replace_media_file(
+        &self,
+        media_id: &str,
+        bytes: Vec<u8>,
+        filename: &str,
+        mime: &str,
+    ) -> Result<ContentMedia> {
+        self.client
+            .replace_content_media_file(&self.org_id, &self.app_id, media_id, bytes, filename, mime)
+            .await
+    }
+
+    /// Delete an unused file. See [`CopepodClient::delete_content_media`].
+    pub async fn delete_media(&self, media_id: &str) -> Result<()> {
+        self.client
+            .delete_content_media(&self.org_id, &self.app_id, media_id)
+            .await
+    }
+
+    /// The bytes of a file. See [`CopepodClient::view_content_media`].
+    pub async fn view_media(&self, media_id: &str, width: Option<u32>) -> Result<Bytes> {
+        self.client
+            .view_content_media(&self.org_id, &self.app_id, media_id, width)
             .await
     }
 }
