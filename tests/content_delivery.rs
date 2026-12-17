@@ -565,3 +565,30 @@ fn markdown_media_links_are_made_absolute() {
         format!("({abs})")
     );
 }
+
+#[tokio::test]
+async fn a_preview_token_is_not_sent_without_credentials() {
+    let server = MockServer::start().await;
+    Mock::given(any())
+        .respond_with(ok(post()))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let options = ContentDeliveryOptions {
+        preview_token: Some("tok.sig".into()),
+        ..Default::default()
+    };
+
+    let err = visitor(&server)
+        .get_delivery_entry("o1", "a1", "blog", "a", &options)
+        .await
+        .unwrap_err();
+    let single = visitor(&server)
+        .get_delivery_single("o1", "a1", "home", &options)
+        .await
+        .unwrap_err();
+
+    assert!(matches!(err, CopepodError::Auth(_)), "{err:?}");
+    assert!(matches!(single, CopepodError::Auth(_)), "{single:?}");
+    assert!(!format!("{err:?} {err}").contains("tok.sig"));
+}
