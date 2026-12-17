@@ -183,6 +183,36 @@ fn codes() -> Vec<(u16, &'static str, &'static str, Helper)> {
             is_content_invalid
         ),
         row!(
+            400,
+            CONTENT_INVITE_INVALID_CODE,
+            "content_invite_invalid",
+            is_content_invite_invalid
+        ),
+        row!(
+            403,
+            CONTENT_INVITE_WRONG_ACCOUNT_CODE,
+            "content_invite_wrong_account",
+            is_content_invite_wrong_account
+        ),
+        row!(
+            409,
+            CONTENT_MEMBER_EXISTS_CODE,
+            "content_member_exists",
+            is_content_member_exists
+        ),
+        row!(
+            409,
+            CONTENT_NOT_IN_REVIEW_CODE,
+            "content_not_in_review",
+            is_content_not_in_review
+        ),
+        row!(
+            409,
+            CONTENT_NEEDS_REVIEW_CODE,
+            "content_needs_review",
+            is_content_needs_review
+        ),
+        row!(
             503,
             CONTENT_UPGRADING_CODE,
             "content_upgrading",
@@ -194,7 +224,7 @@ fn codes() -> Vec<(u16, &'static str, &'static str, Helper)> {
 #[tokio::test]
 async fn every_content_code_has_a_constant_a_helper_and_keeps_its_inner_details() {
     let all = codes();
-    assert_eq!(all.len(), 25);
+    assert_eq!(all.len(), 30);
     for (status, constant, wire, helper) in &all {
         assert_eq!(constant, wire);
         let err = error_for(*status, wire, json!({ "marker": wire })).await;
