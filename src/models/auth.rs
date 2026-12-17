@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 pub struct AuthResponse {
     pub token: String,
     pub refresh_token: String,
+    /// The signed-in person. A platform sign-in sends this as `user`, an app sign-in as
+    /// `record`; both are read here.
+    #[serde(alias = "record")]
     pub user: User,
 }
 
@@ -50,10 +53,27 @@ pub struct User {
     pub email: String,
     #[serde(default)]
     pub name: Option<String>,
-    #[serde(default)]
+    /// A platform user sends a bool, an app record sends 0 or 1.
+    #[serde(default, deserialize_with = "bool_or_flag")]
     pub verified: bool,
     #[serde(default)]
     pub avatar: Option<String>,
+    /// The Unix epoch when absent: a platform sign-in answer sends only `id`, `email` and
+    /// `name`; read `get_me` for the dates.
+    #[serde(default)]
     pub created: DateTime<Utc>,
+    /// As [`User::created`].
+    #[serde(default)]
     pub updated: DateTime<Utc>,
+}
+
+fn bool_or_flag<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+    match serde_json::Value::deserialize(deserializer)? {
+        serde_json::Value::Bool(flag) => Ok(flag),
+        serde_json::Value::Number(n) => Ok(n.as_i64().is_some_and(|n| n != 0)),
+        serde_json::Value::Null => Ok(false),
+        other => Err(serde::de::Error::custom(format!(
+            "expected a bool or 0/1, got {other}"
+        ))),
+    }
 }

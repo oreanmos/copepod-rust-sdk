@@ -40,8 +40,20 @@ async fn answer(server: &MockServer, verb: &str, route: &str, body: Value) {
 #[tokio::test]
 async fn platform_login_and_refresh_accept_a_user_without_dates() {
     let server = MockServer::start().await;
-    answer(&server, "POST", "/api/platform/auth/login", platform_answer()).await;
-    answer(&server, "POST", "/api/platform/auth/refresh", platform_answer()).await;
+    answer(
+        &server,
+        "POST",
+        "/api/platform/auth/login",
+        platform_answer(),
+    )
+    .await;
+    answer(
+        &server,
+        "POST",
+        "/api/platform/auth/refresh",
+        platform_answer(),
+    )
+    .await;
     let c = client(&server);
 
     let login = c.login("admin@fixture.copepod.test", "pw").await.unwrap();
@@ -54,10 +66,19 @@ async fn platform_login_and_refresh_accept_a_user_without_dates() {
 #[tokio::test]
 async fn app_login_reads_the_record_the_server_sends() {
     let server = MockServer::start().await;
-    answer(&server, "POST", &format!("{APP_AUTH}/auth-with-password"), app_answer()).await;
+    answer(
+        &server,
+        "POST",
+        &format!("{APP_AUTH}/auth-with-password"),
+        app_answer(),
+    )
+    .await;
     let c = client(&server);
 
-    let AppLoginResult::Success(resp) = c.app_login("o1", "a1", "users", "player", "pw").await.unwrap()
+    let AppLoginResult::Success(resp) = c
+        .app_login("o1", "a1", "users", "player", "pw")
+        .await
+        .unwrap()
     else {
         panic!("expected a session");
     };
@@ -70,10 +91,24 @@ async fn app_login_reads_the_record_the_server_sends() {
 #[tokio::test]
 async fn app_refresh_reads_the_record_the_server_sends() {
     let server = MockServer::start().await;
-    answer(&server, "POST", &format!("{APP_AUTH}/auth-with-password"), app_answer()).await;
-    answer(&server, "POST", &format!("{APP_AUTH}/auth-refresh"), app_answer()).await;
+    answer(
+        &server,
+        "POST",
+        &format!("{APP_AUTH}/auth-with-password"),
+        app_answer(),
+    )
+    .await;
+    answer(
+        &server,
+        "POST",
+        &format!("{APP_AUTH}/auth-refresh"),
+        app_answer(),
+    )
+    .await;
     let c = client(&server);
-    c.app_login("o1", "a1", "users", "player", "pw").await.unwrap();
+    c.app_login("o1", "a1", "users", "player", "pw")
+        .await
+        .unwrap();
 
     let resp = c.app_refresh("o1", "a1", "users").await.unwrap();
     assert_eq!(resp.user.email, "player@fixture.copepod.test");
@@ -84,9 +119,18 @@ async fn a_verified_user_reads_as_true_whether_sent_as_a_bool_or_a_number() {
     let server = MockServer::start().await;
     let mut body = app_answer();
     body["record"]["verified"] = json!(1);
-    answer(&server, "POST", &format!("{APP_AUTH}/auth-with-password"), body).await;
+    answer(
+        &server,
+        "POST",
+        &format!("{APP_AUTH}/auth-with-password"),
+        body,
+    )
+    .await;
     let c = client(&server);
-    let AppLoginResult::Success(resp) = c.app_login("o1", "a1", "users", "player", "pw").await.unwrap()
+    let AppLoginResult::Success(resp) = c
+        .app_login("o1", "a1", "users", "player", "pw")
+        .await
+        .unwrap()
     else {
         panic!("expected a session");
     };
