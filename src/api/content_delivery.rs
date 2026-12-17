@@ -187,6 +187,14 @@ impl CopepodClient {
         .into_iter()
         .flatten()
         .collect();
+        if options.preview_token.is_some()
+            && !self.has_dashboard_session().await
+            && self.api_key.is_none()
+        {
+            return Err(CopepodError::Auth(
+                "a preview token needs an API key or a dashboard session".into(),
+            ));
+        }
         let request = self.delivery_request(Method::GET, path).await?;
         let request = with_params(request, &params);
         let request = with_preview(request, options.preview_token.as_deref())?;
