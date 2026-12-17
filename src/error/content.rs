@@ -52,6 +52,16 @@ pub const CONTENT_TOO_LARGE_CODE: &str = "content_too_large";
 pub const CONTENT_MEDIA_TYPE_CODE: &str = "content_media_type";
 /// 422 on publish or schedule: the entry has problems; see [`CopepodError::content_problems`].
 pub const CONTENT_INVALID_CODE: &str = "content_invalid";
+/// 400 on accepting an invitation: the token is unknown, already used, cancelled or expired.
+pub const CONTENT_INVITE_INVALID_CODE: &str = "content_invite_invalid";
+/// 403 on accepting an invitation: it is for another email address than the signed-in account.
+pub const CONTENT_INVITE_WRONG_ACCOUNT_CODE: &str = "content_invite_wrong_account";
+/// 409 on inviting a person who can already write for the app.
+pub const CONTENT_MEMBER_EXISTS_CODE: &str = "content_member_exists";
+/// 409 on sending back an entry nobody submitted.
+pub const CONTENT_NOT_IN_REVIEW_CODE: &str = "content_not_in_review";
+/// 409 on a publisher publishing an entry whose type asks for review and which no writer submitted.
+pub const CONTENT_NEEDS_REVIEW_CODE: &str = "content_needs_review";
 /// 503: the cluster is in the middle of an upgrade; retry later.
 pub const CONTENT_UPGRADING_CODE: &str = "content_upgrading";
 
@@ -82,6 +92,11 @@ pub(crate) const CONTENT_DETAIL_CODES: &[&str] = &[
     CONTENT_TOO_LARGE_CODE,
     CONTENT_MEDIA_TYPE_CODE,
     CONTENT_INVALID_CODE,
+    CONTENT_INVITE_INVALID_CODE,
+    CONTENT_INVITE_WRONG_ACCOUNT_CODE,
+    CONTENT_MEMBER_EXISTS_CODE,
+    CONTENT_NOT_IN_REVIEW_CODE,
+    CONTENT_NEEDS_REVIEW_CODE,
     CONTENT_UPGRADING_CODE,
 ];
 
@@ -209,6 +224,31 @@ impl CopepodError {
     /// Whether this is the server's 503 `content_upgrading`.
     pub fn is_content_upgrading(&self) -> bool {
         self.api_code() == Some(CONTENT_UPGRADING_CODE)
+    }
+
+    /// Whether this is the server's 400 `content_invite_invalid`.
+    pub fn is_content_invite_invalid(&self) -> bool {
+        self.api_code() == Some(CONTENT_INVITE_INVALID_CODE)
+    }
+
+    /// Whether this is the server's 403 `content_invite_wrong_account`.
+    pub fn is_content_invite_wrong_account(&self) -> bool {
+        self.api_code() == Some(CONTENT_INVITE_WRONG_ACCOUNT_CODE)
+    }
+
+    /// Whether this is the server's 409 `content_member_exists`.
+    pub fn is_content_member_exists(&self) -> bool {
+        self.api_code() == Some(CONTENT_MEMBER_EXISTS_CODE)
+    }
+
+    /// Whether this is the server's 409 `content_not_in_review`.
+    pub fn is_content_not_in_review(&self) -> bool {
+        self.api_code() == Some(CONTENT_NOT_IN_REVIEW_CODE)
+    }
+
+    /// Whether this is the server's 409 `content_needs_review`.
+    pub fn is_content_needs_review(&self) -> bool {
+        self.api_code() == Some(CONTENT_NEEDS_REVIEW_CODE)
     }
 
     /// The problems of a 422 `content_invalid` or a 400 `content_bad_type`; `None` otherwise.

@@ -20,6 +20,7 @@ pub mod collections;
 pub mod content;
 pub mod content_delivery;
 pub mod content_media;
+pub mod content_members;
 pub mod content_versions;
 pub mod credit_packs;
 pub mod credits;

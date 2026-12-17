@@ -6,9 +6,10 @@ use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{
     ContentDeliveryEntry, ContentDeliveryOptions, ContentDeliveryQuery, ContentEntriesQuery,
-    ContentEntry, ContentEntryList, ContentMedia, ContentMediaDetail, ContentMediaList,
-    ContentMediaQuery, ContentMediaUpdate, ContentPreviewToken, ContentPublishRequest,
-    ContentSettings, ContentSettingsUpdate, ContentSitemapItem, ContentTypeInfo, ContentTypeInput,
+    ContentEntry, ContentEntryList, ContentInvite, ContentMedia, ContentMediaDetail,
+    ContentMediaList, ContentMediaQuery, ContentMediaUpdate, ContentMember, ContentMemberList,
+    ContentMemberRole, ContentPreviewToken, ContentPublishRequest, ContentSettings,
+    ContentSettingsUpdate, ContentSitemapItem, ContentTypeInfo, ContentTypeInput,
     ContentTypePutResult, ContentTypeSummary, ContentVersion, ContentVersionSummary,
     ContentWebhookTest, ItemsResponse, ListResult,
 };
@@ -184,6 +185,65 @@ impl<'a> ScopedContentClient<'a> {
     ) -> Result<ContentEntry> {
         self.client
             .restore_content_version(&self.org_id, &self.app_id, entry_id, version, rev)
+            .await
+    }
+
+    /// Send a draft in for review. See [`CopepodClient::submit_content_entry`].
+    pub async fn submit(&self, entry_id: &str, rev: i64, note: &str) -> Result<ContentEntry> {
+        self.client
+            .submit_content_entry(&self.org_id, &self.app_id, entry_id, rev, note)
+            .await
+    }
+
+    /// Send a submitted draft back to its writer. See
+    /// [`CopepodClient::send_back_content_entry`].
+    pub async fn send_back(&self, entry_id: &str, rev: i64, note: &str) -> Result<ContentEntry> {
+        self.client
+            .send_back_content_entry(&self.org_id, &self.app_id, entry_id, rev, note)
+            .await
+    }
+
+    /// List the people who write for the app and the waiting invitations. See
+    /// [`CopepodClient::list_content_members`].
+    pub async fn list_members(&self) -> Result<ContentMemberList> {
+        self.client
+            .list_content_members(&self.org_id, &self.app_id)
+            .await
+    }
+
+    /// Invite a person to write or publish. See [`CopepodClient::invite_content_member`].
+    pub async fn invite_member(
+        &self,
+        email: &str,
+        role: ContentMemberRole,
+    ) -> Result<ContentInvite> {
+        self.client
+            .invite_content_member(&self.org_id, &self.app_id, email, role)
+            .await
+    }
+
+    /// Cancel an invitation. See [`CopepodClient::revoke_content_invite`].
+    pub async fn revoke_invite(&self, invite_id: &str) -> Result<()> {
+        self.client
+            .revoke_content_invite(&self.org_id, &self.app_id, invite_id)
+            .await
+    }
+
+    /// Make a person a writer or a publisher. See [`CopepodClient::set_content_member_role`].
+    pub async fn set_member_role(
+        &self,
+        user_id: &str,
+        role: ContentMemberRole,
+    ) -> Result<ContentMember> {
+        self.client
+            .set_content_member_role(&self.org_id, &self.app_id, user_id, role)
+            .await
+    }
+
+    /// Take a person's access away. See [`CopepodClient::remove_content_member`].
+    pub async fn remove_member(&self, user_id: &str) -> Result<()> {
+        self.client
+            .remove_content_member(&self.org_id, &self.app_id, user_id)
             .await
     }
 

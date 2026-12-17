@@ -1,8 +1,7 @@
 //! Writers, publishers, invitations and review (copepod T70, reference.md §11).
 
 use copepod_sdk::{
-    ContentEntryState, ContentMemberRole, CopepodClient, CopepodError,
-    CONTENT_INVITE_INVALID_CODE,
+    ContentEntryState, ContentMemberRole, CopepodClient, CopepodError, CONTENT_INVITE_INVALID_CODE,
 };
 use serde_json::{json, Value};
 use wiremock::matchers::{any, body_json, header, method, path};
@@ -64,7 +63,9 @@ async fn submit_sends_rev_and_note_and_reads_the_review() {
     let review = json!({ "state": "submitted", "note": "Ready when you are.",
                          "by_name": "Writer", "at": "2026-12-14T16:20:00Z" });
     route("POST", "/entries/e1/submit")
-        .and(body_json(json!({ "rev": 14, "note": "Ready when you are." })))
+        .and(body_json(
+            json!({ "rev": 14, "note": "Ready when you are." }),
+        ))
         .respond_with(ok(entry(15, review)))
         .expect(2)
         .mount(&server)
@@ -142,7 +143,12 @@ async fn members_are_listed_with_their_invitations() {
     let client = key_client(&server);
 
     let list = client.list_content_members("o1", "a1").await.unwrap();
-    let scoped = client.app("o1", "a1").content().list_members().await.unwrap();
+    let scoped = client
+        .app("o1", "a1")
+        .content()
+        .list_members()
+        .await
+        .unwrap();
 
     assert_eq!(scoped, list);
     assert_eq!(list.items.len(), 2);
@@ -155,7 +161,7 @@ async fn members_are_listed_with_their_invitations() {
 }
 
 #[tokio::test]
-async fn a_list_without_invites_is_refused_as_a_broken_answer() {
+async fn a_list_without_invites_does_not_decode() {
     let server = MockServer::start().await;
     route("GET", "/members")
         .respond_with(ok(json!({ "items": [] })))
@@ -167,7 +173,7 @@ async fn a_list_without_invites_is_refused_as_a_broken_answer() {
         .await
         .unwrap_err();
 
-    assert!(!matches!(err, CopepodError::Api { .. }), "{err:?}");
+    assert!(matches!(err, CopepodError::Http(_)), "{err:?}");
 }
 
 #[tokio::test]
@@ -184,7 +190,12 @@ async fn invite_posts_email_and_role_and_never_reads_a_token() {
     let client = key_client(&server);
 
     let made = client
-        .invite_content_member("o1", "a1", "new@fixture.copepod.test", ContentMemberRole::Writer)
+        .invite_content_member(
+            "o1",
+            "a1",
+            "new@fixture.copepod.test",
+            ContentMemberRole::Writer,
+        )
         .await
         .unwrap();
     let scoped = client
@@ -222,7 +233,10 @@ async fn revoke_set_role_and_remove_use_their_routes() {
     let client = key_client(&server);
     let scoped = client.app("o1", "a1").content();
 
-    client.revoke_content_invite("o1", "a1", "inv_1").await.unwrap();
+    client
+        .revoke_content_invite("o1", "a1", "inv_1")
+        .await
+        .unwrap();
     scoped.revoke_invite("inv_1").await.unwrap();
     let changed = client
         .set_content_member_role("o1", "a1", "usr_2", ContentMemberRole::Publisher)
@@ -232,7 +246,10 @@ async fn revoke_set_role_and_remove_use_their_routes() {
         .set_member_role("usr_2", ContentMemberRole::Publisher)
         .await
         .unwrap();
-    client.remove_content_member("o1", "a1", "usr_2").await.unwrap();
+    client
+        .remove_content_member("o1", "a1", "usr_2")
+        .await
+        .unwrap();
     scoped.remove_member("usr_2").await.unwrap();
 
     assert_eq!(changed.role, ContentMemberRole::Publisher);
@@ -245,7 +262,9 @@ async fn accept_posts_with_the_bearer_and_reads_where_the_person_writes() {
     Mock::given(method("POST"))
         .and(path("/api/platform/content-invites/tok_abc/accept"))
         .and(header("authorization", "Bearer writer-token"))
-        .respond_with(ok(json!({ "org_id": "o1", "app_id": "a1", "role": "publisher" })))
+        .respond_with(ok(
+            json!({ "org_id": "o1", "app_id": "a1", "role": "publisher" }),
+        ))
         .expect(1)
         .mount(&server)
         .await;
@@ -353,7 +372,9 @@ async fn bad_arguments_are_refused_before_sending() {
         c.remove_content_member("o1", "a1", id).await.unwrap_err(),
         s.accept_content_invite(id).await.unwrap_err(),
         s.accept_content_invite("").await.unwrap_err(),
-        c.submit_content_entry("o1", "a1", id, 1, "").await.unwrap_err(),
+        c.submit_content_entry("o1", "a1", id, 1, "")
+            .await
+            .unwrap_err(),
         c.send_back_content_entry("o1", "a1", id, 1, "")
             .await
             .unwrap_err(),

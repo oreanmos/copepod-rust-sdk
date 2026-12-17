@@ -46,6 +46,15 @@ lowerCamelCase.
 | `put_content_settings` | `PUT C/settings` | session or key | `put_settings` |
 | `test_content_webhook` | `POST C/settings/test-webhook` | session or key | `test_webhook` |
 | `create_content_preview_token` | `POST C/preview-tokens` | session or key | `preview_token` |
+| `list_content_members` | `GET C/members` | session or key | `list_members` |
+| `invite_content_member` | `POST C/members/invites` | session or key | `invite_member` |
+| `revoke_content_invite` | `DELETE C/members/invites/{id}` | session or key | `revoke_invite` |
+| `set_content_member_role` | `PATCH C/members/{user_id}` | session or key | `set_member_role` |
+| `remove_content_member` | `DELETE C/members/{user_id}` | session or key | `remove_member` |
+| `accept_content_invite` | `POST /api/platform/content-invites/{token}/accept` | session only | (none) |
+| `my_content_apps` | `GET /api/platform/me/content-apps` | session only | (none) |
+| `submit_content_entry` | `POST C/entries/{id}/submit` | session or key | `submit` |
+| `send_back_content_entry` | `POST C/entries/{id}/send-back` | session or key | `send_back` |
 | `list_delivery_entries` | `GET C/delivery/{type}` | session, key or none | `delivery_list` |
 | `get_delivery_entry` | `GET C/delivery/{type}/{slug}` | session, key or none | `delivery_get` |
 | `get_delivery_single` | `GET C/delivery/single/{type}` | session, key or none | `delivery_single` |
@@ -63,7 +72,9 @@ Each code has a constant and a `CopepodError::is_*` helper. For these codes
 | 400 | `content_bad_query` | `is_content_bad_query` |
 | 400 | `content_bad_type` | `is_content_bad_type` |
 | 400 | `content_bad_settings` | `is_content_bad_settings` |
+| 400 | `content_invite_invalid` | `is_content_invite_invalid` |
 | 401 | `content_preview_invalid` | `is_content_preview_invalid` |
+| 403 | `content_invite_wrong_account` | `is_content_invite_wrong_account` |
 | 404 | `content_not_found` | `is_content_not_found` |
 | 404 | `content_type_not_found` | `is_content_type_not_found` |
 | 404 | `content_entry_not_found` | `is_content_entry_not_found` |
@@ -84,6 +95,9 @@ Each code has a constant and a `CopepodError::is_*` helper. For these codes
 | 413 | `content_too_large` | `is_content_too_large` |
 | 415 | `content_media_type` | `is_content_media_type` |
 | 422 | `content_invalid` | `is_content_invalid` |
+| 409 | `content_member_exists` | `is_content_member_exists` |
+| 409 | `content_not_in_review` | `is_content_not_in_review` |
+| 409 | `content_needs_review` | `is_content_needs_review` |
 | 503 | `content_upgrading` | `is_content_upgrading` |
 
 Three readers give the details people need most: `content_problems()` (422 `content_invalid`, 400
@@ -163,6 +177,39 @@ if let Some(secret) = &settings.webhook_secret {
     store_secret(secret); // never shown again
 }
 ```
+
+### Writers and publishers
+
+A **writer** writes drafts and sends them in for review; a **publisher** also publishes, takes
+down, restores and sends drafts back. Neither can manage types or settings, and neither reaches any
+other page of the app. An organisation admin (or a key with `content:manage`) adds the people:
+
+```rust,ignore
+let invite = content.invite_member("writer@example.com", ContentMemberRole::Writer).await?;
+let people = content.list_members().await?; // people.items and people.invites
+content.set_member_role(&people.items[0].user_id, ContentMemberRole::Publisher).await?;
+content.remove_member(&people.items[0].user_id).await?; // their next request is refused
+content.revoke_invite(&invite.id).await?;
+```
+
+The invited person needs a Copepod account with that email, and gets a link that works for 7 days.
+The token is only in the email; `ContentInvite` never holds it. The person signs in to the
+dashboard (a session, not a key) and calls `client.accept_content_invite(token)`; a token that is
+unknown, used, cancelled or expired is 400 `content_invite_invalid`, a signed-in account with another
+email is 403 `content_invite_wrong_account`. `client.my_content_apps()` lists the apps the person
+writes for. Both fail in the SDK with `CopepodError::Auth`, sending nothing, without a dashboard
+session.
+
+```rust,ignore
+let sent = content.submit(&entry.id, entry.rev, "Ready when you are.").await?; // writer
+// sent.review_state == Some("submitted"); sent.review has the note, who and when
+let back = content.send_back(&sent.id, sent.rev, "Shorter title, please.").await?; // publisher
+```
+
+`entry.review` is `None` outside review. Saving the draft as a writer takes a submitted entry back.
+On a type with `review: true`, a publisher publishing an entry nobody submitted gets 409
+`content_needs_review`. Like publishing, `submit` and `send_back` are not retried: after a lost
+answer, read the entry first.
 
 ## Reading content on a website
 

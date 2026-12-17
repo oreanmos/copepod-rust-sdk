@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::content::ContentProblem;
+use super::content_members::ContentReview;
 
 /// Whether an entry is on the website.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,9 +71,12 @@ pub struct ContentEntry {
     pub last_version: u32,
     #[serde(default)]
     pub taken_down_at: Option<DateTime<Utc>>,
-    /// `submitted` while a writer waits for review.
+    /// `submitted` while a writer waits for review, `sent_back` after a publisher returned it.
     #[serde(default)]
     pub review_state: Option<String>,
+    /// Who sent the draft in or back, and with what note; `None` outside review.
+    #[serde(default)]
+    pub review: Option<ContentReview>,
     /// Send this back with the next write.
     pub rev: i64,
     #[serde(default)]
