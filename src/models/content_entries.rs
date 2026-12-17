@@ -74,7 +74,7 @@ pub struct ContentEntry {
     /// `submitted` while a writer waits for review, `sent_back` after a publisher returned it.
     #[serde(default)]
     pub review_state: Option<String>,
-    /// Who sent the draft in or back, and with what note; `None` outside review.
+    /// Who sent the draft in or back, and with what note; absent outside review.
     #[serde(default)]
     pub review: Option<ContentReview>,
     /// Send this back with the next write.
