@@ -196,3 +196,53 @@ fn an_audit_row_reads_the_servers_names() {
     assert_eq!(row.ip_address.as_deref(), Some("127.0.0.1"));
     assert_eq!(row.created_at, AT);
 }
+
+#[tokio::test]
+async fn the_challenge_of_a_sign_in_finishes_it() {
+    let body = json!({ "mfa_required": true, "mfa_token": "pending-token" });
+    let (_server, c) = answering("POST", "auth/login", body).await;
+    let err = c.login("a@example.invalid", "pw").await.unwrap_err();
+    assert_eq!(err.mfa_challenge().unwrap().mfa_token, "pending-token");
+    assert!(copepod_sdk::CopepodError::Auth("x".into())
+        .mfa_challenge()
+        .is_none());
+}
+
+#[tokio::test]
+async fn a_config_entry_is_deleted_by_its_key() {
+    for (env, query) in [
+        (None, "key=theme%26x"),
+        (Some("staging"), "key=theme%26x&env=staging"),
+    ] {
+        let (server, c) = answering("DELETE", "apps/a1/config", json!({ "deleted": true })).await;
+        c.delete_config_entry("a1", "theme&x", env).await.unwrap();
+        let sent = server.received_requests().await.unwrap();
+        assert_eq!(sent[0].url.query(), Some(query));
+    }
+}
+
+#[tokio::test]
+async fn a_support_ticket_can_keep_its_comments() {
+    let comment = json!({ "id": "c1", "ticket_id": "t1", "author_id": "u2", "body": "Looking", "created": AT });
+    let body = json!({ "ticket": support_ticket(), "comments": [comment] });
+    let (_server, c) = answering("GET", "orgs/o1/support/tickets/t1", body).await;
+    let detail = c
+        .get_support_ticket_with_comments("o1", "t1")
+        .await
+        .unwrap();
+    assert_eq!(detail.ticket.subject, "Help");
+    assert_eq!(detail.comments[0].content, "Looking");
+    assert_eq!(detail.comments[0].user_id, "u2");
+}
+
+#[test]
+fn an_org_checkout_body_has_the_servers_fields() {
+    let body = copepod_sdk::OrgCheckoutRequest {
+        plan: "pro".into(),
+        amount_cents: 900,
+        currency: "EUR".into(),
+        redirect_url: None,
+    };
+    let sent = json!({ "plan": "pro", "amount_cents": 900, "currency": "EUR" });
+    assert_eq!(to_value(body).unwrap(), sent);
+}

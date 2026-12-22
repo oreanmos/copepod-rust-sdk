@@ -888,6 +888,10 @@ async fn tickets_validate_org_app_and_ticket_ids() {
         .download_attachment("o", "a", "t", bad));
     probe!(f, "get_ticket", |bad| c.get_ticket(bad));
     probe!(f, "list_support_tickets", |bad| c.list_support_tickets(bad));
+    probe!(f, "get_support_ticket_with_comments org", |bad| c
+        .get_support_ticket_with_comments(bad, "t"));
+    probe!(f, "get_support_ticket_with_comments ticket", |bad| c
+        .get_support_ticket_with_comments("o", bad));
     probe!(f, "get_support_ticket org", |bad| c
         .get_support_ticket(bad, "t"));
     probe!(f, "get_support_ticket ticket", |bad| c
@@ -961,6 +965,8 @@ async fn app_only_routes_validate_app_id() {
     let (server, c) = setup().await;
     let mut f = Vec::new();
     probe!(f, "get_cdn_rules", |bad| c.get_cdn_rules(bad));
+    probe!(f, "delete_config_entry", |bad| c
+        .delete_config_entry(bad, "k", None));
     probe!(f, "purge_cdn", |bad| c.purge_cdn(bad));
     probe!(f, "list_envs", |bad| c.list_envs(bad));
     probe!(f, "get_config", |bad| c.get_config(bad));

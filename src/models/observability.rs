@@ -12,6 +12,24 @@ pub struct ErrorGroup {
     pub status: String,
     #[serde(default)]
     pub metadata: Option<String>,
+    /// Single reports, when one group is read and an app reported it.
+    #[serde(default)]
+    pub samples: Vec<AppErrorSample>,
+}
+
+/// One report of an app error group.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppErrorSample {
+    pub id: String,
+    pub group_id: String,
+    pub app_id: String,
+    pub received_at: String,
+    pub release: String,
+    pub platform: String,
+    pub message: String,
+    pub stack: String,
+    /// JSON text.
+    pub context: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

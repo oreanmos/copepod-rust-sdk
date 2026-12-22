@@ -4,20 +4,52 @@ use serde::{Deserialize, Serialize};
 
 use super::billing_self_service::{AppBillingSignupPolicy, BillingEvidence};
 
-/// A billing subscription.
+/// The billing status of an organisation: its plan, and what the plan allows.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Subscription {
+    /// Empty: the server does not send it.
+    #[serde(default)]
     pub id: String,
+    /// Empty: the server does not send it.
+    #[serde(default)]
     pub org_id: String,
+    /// The plan's slug, `free` without a subscription. `plan` on the wire.
+    #[serde(alias = "plan")]
     pub plan_id: String,
     pub status: String,
     #[serde(default)]
+    pub entitlements: Vec<SubscriptionEntitlement>,
+    #[serde(default)]
     pub current_period_end: Option<DateTime<Utc>>,
+    /// The Unix epoch: the server does not send it.
+    #[serde(default)]
     pub created: DateTime<Utc>,
+    /// As [`Subscription::created`].
+    #[serde(default)]
     pub updated: DateTime<Utc>,
 }
 
-/// Request body to create a checkout session.
+/// One thing an organisation's plan allows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubscriptionEntitlement {
+    pub feature_key: String,
+    pub limit_value: String,
+}
+
+/// Body of [`crate::CopepodClient::create_checkout`]. The price must be the active plan's.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OrgCheckoutRequest {
+    /// The plan's slug.
+    pub plan: String,
+    /// The plan's monthly price, in cents.
+    pub amount_cents: i64,
+    /// Three-letter ISO code, as the plan has it.
+    pub currency: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub redirect_url: Option<String>,
+}
+
+/// An older checkout body. The server refuses it with 422; send [`OrgCheckoutRequest`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CheckoutRequest {
     pub plan_id: String,
@@ -30,7 +62,11 @@ pub struct CheckoutRequest {
 /// A checkout session returned by the API.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CheckoutSession {
+    /// The payment's id. `payment_id` on the wire.
+    #[serde(alias = "payment_id")]
     pub id: String,
+    /// Where to send the customer. `checkout_url` on the wire.
+    #[serde(alias = "checkout_url")]
     pub url: String,
 }
 

@@ -14,7 +14,8 @@ pub struct Ticket {
     pub app_slug: Option<String>,
     #[serde(default)]
     pub org_id: String,
-    #[serde(default)]
+    /// A support ticket has it as `created_by` on the wire.
+    #[serde(default, alias = "created_by")]
     pub user_id: String,
     #[serde(default)]
     pub user_email: String,
@@ -41,7 +42,8 @@ pub struct Ticket {
     pub user_agent: Option<String>,
     #[serde(default)]
     pub context: serde_json::Value,
-    #[serde(default)]
+    /// A support ticket has it as `assigned_to` on the wire.
+    #[serde(default, alias = "assigned_to")]
     pub assigned_to_id: Option<String>,
     #[serde(default)]
     pub assigned_to_name: Option<String>,
@@ -123,7 +125,8 @@ pub struct TicketComment {
     pub id: String,
     #[serde(default)]
     pub ticket_id: String,
-    #[serde(default)]
+    /// On a support ticket it is `author_id` on the wire.
+    #[serde(default, alias = "author_id")]
     pub user_id: String,
     #[serde(default)]
     pub user_name: String,
@@ -135,6 +138,14 @@ pub struct TicketComment {
     pub is_internal: bool,
     #[serde(default)]
     pub created: String,
+}
+
+/// A support ticket and its comments.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SupportTicketDetail {
+    pub ticket: Ticket,
+    #[serde(default)]
+    pub comments: Vec<TicketComment>,
 }
 
 /// Request body to create a ticket comment.

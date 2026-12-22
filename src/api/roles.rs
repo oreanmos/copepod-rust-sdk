@@ -1,7 +1,7 @@
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
-use crate::models::{AppRole, ListResult, UserRole};
+use crate::models::{AppRole, ListResult, RoleAssigned, UserRole};
 
 impl CopepodClient {
     /// List roles for an app.
@@ -79,14 +79,14 @@ impl CopepodClient {
         .await
     }
 
-    /// Assign a role to a user.
+    /// Assign a role to a user; the body is `{ "role_id": ... }`.
     pub async fn assign_role(
         &self,
         org_id: &str,
         app_id: &str,
         user_id: &str,
         body: &impl serde::Serialize,
-    ) -> Result<UserRole> {
+    ) -> Result<RoleAssigned> {
         self.post(
             &route!(
                 "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}/roles",

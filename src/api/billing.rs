@@ -20,7 +20,7 @@ impl CopepodClient {
             .await
     }
 
-    /// Create a checkout session for an organization.
+    /// Create a checkout session for an organization; the body is a [`crate::OrgCheckoutRequest`].
     pub async fn create_checkout(
         &self,
         org_id: &str,
