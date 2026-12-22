@@ -5,6 +5,9 @@ use crate::models::{Collection, ListResult};
 
 impl CopepodClient {
     /// List all collections in an app.
+    ///
+    /// The server answers with every collection as a bare array; it is
+    /// returned as one full page.
     pub async fn list_collections(
         &self,
         org_id: &str,

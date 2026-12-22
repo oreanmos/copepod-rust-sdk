@@ -26,10 +26,15 @@ pub struct UserRole {
 /// An action entry (permission).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActionEntry {
+    /// `action_key` on the wire.
+    #[serde(alias = "action_key")]
     pub key: String,
     #[serde(default)]
-    pub description: Option<String>,
+    pub name: Option<String>,
     #[serde(default)]
+    pub description: Option<String>,
+    /// `handler_group` on the wire.
+    #[serde(default, alias = "handler_group")]
     pub group: Option<String>,
 }
 

@@ -15,7 +15,7 @@ pub struct DashboardStats {
     pub storage_used: Option<u64>,
 }
 
-/// A single metrics data point.
+/// A single metrics data point. No route answers with it; see [`ServerMetricsPoint`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MetricsPoint {
     pub timestamp: String,
@@ -24,11 +24,62 @@ pub struct MetricsPoint {
     pub label: Option<String>,
 }
 
-/// Graph data for dashboard charts.
+/// Graph data for dashboard charts. No route answers with it; see [`DashboardGraphs`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GraphData {
     pub label: String,
     pub points: Vec<MetricsPoint>,
+}
+
+/// Requests in one hour.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HourlyRequestCount {
+    /// The start of the hour, ISO 8601.
+    pub hour: String,
+    pub count: u64,
+}
+
+/// Requests answered with one class of status.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StatusCount {
+    /// `2xx`, `4xx`, ...
+    pub status_group: String,
+    pub count: u64,
+}
+
+/// Requests answered by one handler.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HandlerCount {
+    pub handler_group: String,
+    pub handler_action: String,
+    pub count: u64,
+}
+
+/// Request counts over the last `hours`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DashboardGraphs {
+    pub hours: u32,
+    pub hourly_distribution: Vec<HourlyRequestCount>,
+    pub status_distribution: Vec<StatusCount>,
+    pub top_handlers: Vec<HandlerCount>,
+}
+
+/// One CPU and memory sample.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ServerMetricsPoint {
+    /// ISO 8601.
+    pub timestamp: String,
+    /// 0 to 100.
+    pub cpu_percent: f64,
+    pub memory_used_bytes: u64,
+    pub memory_total_bytes: u64,
+}
+
+/// CPU and memory over the last `hours`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ServerMetrics {
+    pub hours: u32,
+    pub points: Vec<ServerMetricsPoint>,
 }
 
 /// Server resource information.

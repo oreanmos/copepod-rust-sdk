@@ -47,6 +47,8 @@ pub struct PlanUpdate {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entitlement {
     pub id: String,
+    /// Empty in the list of an organisation, which leaves it out.
+    #[serde(default)]
     pub org_id: String,
     pub feature_key: String,
     pub limit_value: String,

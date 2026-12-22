@@ -6,10 +6,12 @@ use serde::{Deserialize, Serialize};
 pub struct Collection {
     pub id: String,
     pub name: String,
-    #[serde(default)]
+    /// `base`, `auth` or `view`; `type` on the wire.
+    #[serde(default, alias = "type")]
     pub collection_type: Option<String>,
     pub app_id: String,
-    #[serde(default)]
+    /// The schema; `schema` on the wire.
+    #[serde(default, alias = "schema")]
     pub fields: Vec<CollectionField>,
     #[serde(default)]
     pub indexes: Vec<serde_json::Value>,

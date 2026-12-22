@@ -1,7 +1,10 @@
 use serde::{Deserialize, Serialize};
 
 /// Paginated list response from the API.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+///
+/// Some routes answer with a bare array or without the page fields. Those lists
+/// are complete, and read as one full page.
+#[derive(Debug, Clone, Serialize)]
 pub struct ListResult<T> {
     pub page: u32,
     pub per_page: u32,

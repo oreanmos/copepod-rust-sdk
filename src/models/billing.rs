@@ -46,7 +46,24 @@ pub struct Plan {
     #[serde(default)]
     pub interval: Option<String>,
     #[serde(default)]
-    pub features: Vec<String>,
+    pub slug: Option<String>,
+    /// In cents.
+    #[serde(default)]
+    pub price_monthly: Option<i64>,
+    /// In cents.
+    #[serde(default)]
+    pub price_yearly: Option<i64>,
+    #[serde(default)]
+    pub currency: Option<String>,
+    /// Free-form JSON: an object of settings, or a list of feature names.
+    #[serde(default)]
+    pub features: serde_json::Value,
+    #[serde(default)]
+    pub limits: serde_json::Value,
+    #[serde(default)]
+    pub active: Option<bool>,
+    #[serde(default)]
+    pub sort_order: Option<i32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
