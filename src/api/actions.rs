@@ -11,10 +11,11 @@ impl CopepodClient {
         self.get("api/platform/actions").await
     }
 
-    /// Get the action permission matrix for an app.
+    /// Get the action permission matrix for an app: an array with one row per action
+    /// (`action_key`, `name`, `handler_group`, `is_public`, `allowed_role_ids`).
     pub async fn get_action_matrix(&self, org_id: &str, app_id: &str) -> Result<Value> {
         self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/actions/matrix",
+            "api/platform/orgs/{org_id}/apps/{app_id}/action-matrix",
             org_id,
             app_id
         ))
@@ -31,7 +32,7 @@ impl CopepodClient {
     ) -> Result<Value> {
         self.put(
             &route!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/actions/matrix/{action_key}",
+                "api/platform/orgs/{org_id}/apps/{app_id}/action-matrix/{action_key}",
                 org_id,
                 app_id,
                 action_key

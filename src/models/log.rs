@@ -1,6 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::dashboard::{HandlerCount, HourlyRequestCount, StatusCount};
+
 /// An action log entry.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActionLog {
@@ -41,14 +43,26 @@ pub struct ActionLog {
     pub created: DateTime<Utc>,
 }
 
-/// Aggregated log statistics.
+/// Aggregated log statistics: the totals, and what happened over the last `hours`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LogStats {
-    pub total: u64,
-    #[serde(default)]
-    pub by_action: Option<serde_json::Value>,
-    #[serde(default)]
-    pub by_user: Option<serde_json::Value>,
+    pub hours: u32,
+    pub stats: LogTotals,
+    pub hourly_distribution: Vec<HourlyRequestCount>,
+    pub status_distribution: Vec<StatusCount>,
+    pub top_handlers: Vec<HandlerCount>,
+}
+
+/// Request totals over every log entry that is still kept.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LogTotals {
+    pub total_requests: u64,
+    pub success_count: u64,
+    pub error_count: u64,
+    pub exception_count: u64,
+    pub avg_duration_ms: f64,
+    pub requests_last_24h: u64,
+    pub errors_last_24h: u64,
 }
 
 /// Filter parameters for log queries.
