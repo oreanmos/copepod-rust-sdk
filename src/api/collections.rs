@@ -1,7 +1,6 @@
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
-use crate::list_answer::ListAnswer;
 use crate::models::{Collection, ListResult};
 
 impl CopepodClient {
@@ -14,14 +13,12 @@ impl CopepodClient {
         org_id: &str,
         app_id: &str,
     ) -> Result<ListResult<Collection>> {
-        let answer: ListAnswer<Collection> = self
-            .get(&route!(
-                "api/platform/orgs/{org_id}/apps/{app_id}/collections",
-                org_id,
-                app_id
-            ))
-            .await?;
-        Ok(answer.0)
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/collections",
+            org_id,
+            app_id
+        ))
+        .await
     }
 
     /// Get a collection by ID or name.

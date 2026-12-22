@@ -3,13 +3,13 @@ use serde_json::Value;
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
-use crate::models::{ListResult, User};
+use crate::models::{ItemsResponse, ListResult, User};
 
 impl CopepodClient {
     /// List users of an app.
     pub async fn list_app_users(&self, org_id: &str, app_id: &str) -> Result<ListResult<User>> {
         self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/users",
+            "api/platform/orgs/{org_id}/apps/{app_id}/app-users",
             org_id,
             app_id
         ))
@@ -19,7 +19,7 @@ impl CopepodClient {
     /// Get an app user by ID.
     pub async fn get_app_user(&self, org_id: &str, app_id: &str, user_id: &str) -> Result<User> {
         self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}",
+            "api/platform/orgs/{org_id}/apps/{app_id}/app-users/{user_id}",
             org_id,
             app_id,
             user_id
@@ -30,7 +30,7 @@ impl CopepodClient {
     /// Get statistics for an app user.
     pub async fn get_user_stats(&self, org_id: &str, app_id: &str, user_id: &str) -> Result<Value> {
         self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}/stats",
+            "api/platform/orgs/{org_id}/apps/{app_id}/app-users/{user_id}/stats",
             org_id,
             app_id,
             user_id
@@ -46,7 +46,7 @@ impl CopepodClient {
         user_id: &str,
     ) -> Result<Value> {
         self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/users/{user_id}/achievements",
+            "api/platform/orgs/{org_id}/apps/{app_id}/app-users/{user_id}/achievements",
             org_id,
             app_id,
             user_id
@@ -56,12 +56,14 @@ impl CopepodClient {
 
     /// List all achievements for an app.
     pub async fn list_achievements(&self, org_id: &str, app_id: &str) -> Result<Vec<Value>> {
-        self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/achievements",
-            org_id,
-            app_id
-        ))
-        .await
+        let list: ItemsResponse<Value> = self
+            .get(&route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/achievements",
+                org_id,
+                app_id
+            ))
+            .await?;
+        Ok(list.items)
     }
 
     /// Create an achievement.

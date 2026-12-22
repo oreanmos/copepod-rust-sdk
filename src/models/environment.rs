@@ -23,6 +23,8 @@ pub struct AppEnvCreate {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConfigEntry {
     pub id: String,
+    /// Empty in the list of an app, which leaves it out.
+    #[serde(default)]
     pub app_id: String,
     pub env: String,
     pub key: String,

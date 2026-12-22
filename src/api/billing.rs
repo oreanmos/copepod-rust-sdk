@@ -33,10 +33,12 @@ impl CopepodClient {
         .await
     }
 
-    /// List available plans for an organization.
+    /// List available plans for an organization: the platform's plans, which are
+    /// the same for every one. The server has no plan list below an
+    /// organization, so `org_id` is checked but not sent.
     pub async fn list_plans(&self, org_id: &str) -> Result<Vec<Plan>> {
-        self.get(&route!("api/platform/orgs/{org_id}/billing/plans", org_id))
-            .await
+        crate::api::path::validate_segment("org_id", org_id)?;
+        self.get("api/platform/plans").await
     }
 
     /// Update the plan for a subscription.

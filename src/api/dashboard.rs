@@ -1,6 +1,8 @@
 use crate::client::CopepodClient;
 use crate::error::Result;
-use crate::models::{DashboardStats, GraphData, OperationsSummary, ResourceInfo};
+use crate::models::{
+    DashboardGraphs, DashboardStats, OperationsSummary, ResourceInfo, ServerMetrics,
+};
 
 impl CopepodClient {
     /// Get high-level dashboard statistics.
@@ -9,13 +11,13 @@ impl CopepodClient {
     }
 
     /// Get dashboard graph data for the given number of hours.
-    pub async fn get_dashboard_graphs(&self, hours: u32) -> Result<Vec<GraphData>> {
+    pub async fn get_dashboard_graphs(&self, hours: u32) -> Result<DashboardGraphs> {
         self.get(&format!("api/platform/dashboard/graphs?hours={}", hours))
             .await
     }
 
     /// Get server metrics for the given number of hours.
-    pub async fn get_server_metrics(&self, hours: u32) -> Result<Vec<GraphData>> {
+    pub async fn get_server_metrics(&self, hours: u32) -> Result<ServerMetrics> {
         self.get(&format!(
             "api/platform/dashboard/server-metrics?hours={}",
             hours
