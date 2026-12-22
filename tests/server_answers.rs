@@ -246,3 +246,43 @@ fn an_org_checkout_body_has_the_servers_fields() {
     let sent = json!({ "plan": "pro", "amount_cents": 900, "currency": "EUR" });
     assert_eq!(to_value(body).unwrap(), sent);
 }
+
+#[tokio::test]
+async fn paid_changes_send_the_callers_key() {
+    let session = json!({ "payment_id": "tr_1", "checkout_url": "https://pay.example/tr_1" });
+    let (checkout, c) = answering("POST", "orgs/o1/billing/checkout", session).await;
+    c.create_checkout_idempotent("o1", "order-1", &json!({}))
+        .await
+        .unwrap();
+
+    let change = "orgs/o1/apps/a1/auth/users/me/subscription/change";
+    let (plan, c) = answering("POST", change, json!({})).await;
+    let body = serde_json::from_value(json!({ "target_plan": "pro" })).unwrap();
+    // The answer's own fields do not matter here.
+    let _ = c
+        .change_app_user_plan_idempotent("o1", "a1", "users", "order-1", &body)
+        .await;
+
+    let addons = "orgs/o1/apps/a1/subscription/addons";
+    let (add, c) = answering("POST", addons, json!({})).await;
+    let _ = c
+        .add_subscription_addon_idempotent("o1", "a1", "export", "order-1")
+        .await;
+    let one = format!("{addons}/export");
+    let (cancel, c) = answering("DELETE", &one, json!({ "cancelled": 1 })).await;
+    c.cancel_subscription_addon_idempotent("o1", "a1", "export", "order-1")
+        .await
+        .unwrap();
+
+    for server in [&checkout, &plan, &add, &cancel] {
+        let sent = server.received_requests().await.unwrap();
+        assert_eq!(sent[0].headers["idempotency-key"], "order-1");
+    }
+    let refused = c
+        .create_checkout_idempotent("o1", "not a key", &json!({}))
+        .await;
+    assert!(matches!(
+        refused,
+        Err(copepod_sdk::CopepodError::InvalidArgument(_))
+    ));
+}
