@@ -1,21 +1,27 @@
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
+use crate::list_answer::ListAnswer;
 use crate::models::{Collection, ListResult};
 
 impl CopepodClient {
     /// List all collections in an app.
+    ///
+    /// The server answers with every collection as a bare array; it is
+    /// returned as one full page.
     pub async fn list_collections(
         &self,
         org_id: &str,
         app_id: &str,
     ) -> Result<ListResult<Collection>> {
-        self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/collections",
-            org_id,
-            app_id
-        ))
-        .await
+        let answer: ListAnswer<Collection> = self
+            .get(&route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/collections",
+                org_id,
+                app_id
+            ))
+            .await?;
+        Ok(answer.0)
     }
 
     /// Get a collection by ID or name.
