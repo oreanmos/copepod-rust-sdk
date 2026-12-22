@@ -13,9 +13,10 @@ impl CopepodClient {
         self.get("api/platform/settings").await
     }
 
-    /// Update platform-wide settings (admin).
+    /// Update platform-wide settings (admin). The body is `{ "settings": { key: value } }` with
+    /// string values; only the keys in it change.
     pub async fn update_platform_settings(&self, body: &impl serde::Serialize) -> Result<Value> {
-        self.put("api/platform/settings", body).await
+        self.patch("api/platform/settings", body).await
     }
 
     /// Inspect the staged envelope-encryption root-key rotation.

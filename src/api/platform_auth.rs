@@ -63,15 +63,16 @@ impl CopepodClient {
         Ok(resp)
     }
 
-    /// Start MFA setup (returns provisioning URI, secret, etc.).
+    /// Start MFA setup: the same as [`Self::mfa_enroll`].
+    #[deprecated(note = "the server has no `auth/mfa/setup`; use `mfa_enroll`")]
     pub async fn mfa_setup(&self) -> Result<Value> {
-        self.get("api/platform/auth/mfa/setup").await
+        self.mfa_enroll().await
     }
 
-    /// Enable MFA with a TOTP code.
+    /// Enable MFA with a TOTP code: the same as [`Self::mfa_confirm_enroll`].
+    #[deprecated(note = "the server has no `auth/mfa/enable`; use `mfa_confirm_enroll`")]
     pub async fn mfa_enable(&self, code: &str) -> Result<()> {
-        let body = serde_json::json!({ "code": code });
-        self.post_empty("api/platform/auth/mfa/enable", &body).await
+        self.mfa_confirm_enroll(code).await.map(|_| ())
     }
 
     /// Disable MFA with a TOTP code.
@@ -110,7 +111,8 @@ impl CopepodClient {
         self.post("api/platform/auth/setup", body).await
     }
 
-    /// Enroll in MFA (platform user).
+    /// Enroll in MFA (platform user). Answers `{qr_svg, totp_uri, recovery_codes}`; MFA is on
+    /// after [`Self::mfa_confirm_enroll`].
     pub async fn mfa_enroll(&self) -> Result<Value> {
         self.post("api/platform/auth/mfa/enroll", &serde_json::json!({}))
             .await
