@@ -925,22 +925,23 @@ async fn test_crud_collections() {
 
     Mock::given(method("GET"))
         .and(path("/api/platform/orgs/o1/apps/a1/collections"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-            "page": 1,
-            "per_page": 20,
-            "total_items": 1,
-            "total_pages": 1,
-            "items": [{
-                "id": "col1",
-                "name": "posts",
-                "collection_type": "base",
-                "app_id": "a1",
-                "fields": [{ "name": "title", "type": "text", "required": true, "unique": false }],
-                "indexes": [],
-                "created": "2024-01-01T00:00:00Z",
-                "updated": "2024-01-01T00:00:00Z"
-            }]
-        })))
+        // What a real server answers: a bare array, not a page object.
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([{
+            "id": "col1",
+            "app_id": "a1",
+            "name": "posts",
+            "type": "base",
+            "schema": [{ "name": "title", "type": "text", "required": true, "unique": false, "options": null }],
+            "indexes": ["CREATE INDEX idx_posts_title ON posts (title)"],
+            "rules": {
+                "list": null, "view": null, "create": null, "update": null, "delete": null,
+                "field_permissions": { "hidden_fields": [], "readonly_fields": [] }
+            },
+            "shard_target": "app",
+            "options": null,
+            "created": "2026-12-22T22:17:57Z",
+            "updated": "2026-12-22T22:17:57Z"
+        }])))
         .mount(&server)
         .await;
 
@@ -960,8 +961,46 @@ async fn test_crud_collections() {
     let cols = client.list_collections("o1", "a1").await.unwrap();
     assert_eq!(cols.items.len(), 1);
     assert_eq!(cols.items[0].name, "posts");
+    // The page fields an array does not carry describe one full page.
+    assert_eq!((cols.page, cols.per_page), (1, 1));
+    assert_eq!((cols.total_items, cols.total_pages), (1, 1));
 
     client.delete_collection("o1", "a1", "col1").await.unwrap();
+}
+
+#[tokio::test]
+async fn list_collections_also_reads_a_page_object() {
+    let server = MockServer::start().await;
+
+    Mock::given(method("GET"))
+        .and(path("/api/platform/orgs/o1/apps/a1/collections"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "page": 2,
+            "per_page": 20,
+            "total_items": 21,
+            "total_pages": 2,
+            "items": [{
+                "id": "col1",
+                "name": "posts",
+                "app_id": "a1",
+                "created": "2024-01-01T00:00:00Z",
+                "updated": "2024-01-01T00:00:00Z"
+            }]
+        })))
+        .mount(&server)
+        .await;
+
+    let client = CopepodClient::builder()
+        .base_url(server.uri())
+        .token("tok")
+        .auto_refresh(false)
+        .build()
+        .unwrap();
+
+    let cols = client.list_collections("o1", "a1").await.unwrap();
+    assert_eq!(cols.items[0].name, "posts");
+    assert_eq!((cols.page, cols.per_page), (2, 20));
+    assert_eq!((cols.total_items, cols.total_pages), (21, 2));
 }
 
 // -- Tickets test --
