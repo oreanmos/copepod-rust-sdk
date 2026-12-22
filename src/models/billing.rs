@@ -36,7 +36,7 @@ pub struct SubscriptionEntitlement {
     pub limit_value: String,
 }
 
-/// Body of [`crate::CopepodClient::create_checkout`]. The price must be the active plan's.
+/// Body of [`crate::CopepodClient::create_checkout_idempotent`]. The price must be the active plan's.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OrgCheckoutRequest {
     /// The plan's slug.

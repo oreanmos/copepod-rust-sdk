@@ -59,7 +59,10 @@ async fn billing_status_is_the_plan_and_its_entitlements() {
 async fn checkout_reads_the_payment_and_its_address() {
     let body = json!({ "payment_id": "tr_1", "checkout_url": "https://pay.example/tr_1" });
     let (_server, c) = answering("POST", "orgs/o1/billing/checkout", body).await;
-    let session = c.create_checkout("o1", &json!({})).await.unwrap();
+    let session = c
+        .create_checkout_idempotent("o1", "order-1", &json!({}))
+        .await
+        .unwrap();
     assert_eq!(session.id, "tr_1");
     assert_eq!(session.url, "https://pay.example/tr_1");
 }

@@ -279,6 +279,17 @@ async fn addons_validate_org_app_and_plan() {
     probe_oa!(f, "list_subscription_addons", |o, a| c
         .list_subscription_addons(o, a));
     probe!(f, "list_plan_addons", |bad| c.list_plan_addons(bad));
+    probe_oa!(f, "add_subscription_addon_idempotent", |o, a| c
+        .add_subscription_addon_idempotent(o, a, "k", "key"));
+    probe_oa!(f, "cancel_subscription_addon_idempotent", |o, a| c
+        .cancel_subscription_addon_idempotent(o, a, "k", "key"));
+    probe!(f, "create_checkout_idempotent", |bad| c
+        .create_checkout_idempotent(bad, "key", &json!({})));
+    let change = serde_json::from_value(json!({ "target_plan": "pro" })).unwrap();
+    probe_oa!(f, "change_app_user_plan_idempotent", |o, a| c
+        .change_app_user_plan_idempotent(o, a, "users", "key", &change));
+    probe!(f, "change_app_user_plan_idempotent collection", |bad| c
+        .change_app_user_plan_idempotent("o", "a", bad, "key", &change));
     finish(&server, f).await;
 }
 

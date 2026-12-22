@@ -1,5 +1,6 @@
 //! SDK client methods for the plan-addon framework.
 
+use crate::api::billing_self_service::validate_idempotency_key;
 use crate::api::path::{encode_segment, route, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
@@ -7,6 +8,7 @@ use crate::models::{
     AddonCatalogEntry, FeatureDefinition, FeatureDefinitionPatch, ItemsResponse, PlanAddon,
     PlanAddonInput, SubscriptionAddon, SubscriptionAddonInput,
 };
+use reqwest::Method;
 use serde_json::json;
 
 impl CopepodClient {
@@ -83,6 +85,40 @@ impl CopepodClient {
         .await
     }
 
+    /// Add an addon to the organization's subscription.
+    ///
+    /// `idempotency_key` is 1-160 ASCII letters, digits or `.:_-`. Keep it with the order: after a lost
+    /// response or a 503 `billing_reconciliation_required`, send the same key and body again, because
+    /// a new key can charge twice.
+    pub async fn add_subscription_addon_idempotent(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        feature_key: &str,
+        idempotency_key: &str,
+    ) -> Result<SubscriptionAddon> {
+        validate_idempotency_key(idempotency_key)?;
+        let response = self
+            .auth_request(
+                Method::POST,
+                &route!(
+                    "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons",
+                    org_id,
+                    app_id
+                ),
+            )
+            .await?
+            .header("Idempotency-Key", idempotency_key)
+            .json(&SubscriptionAddonInput {
+                feature_key: feature_key.to_string(),
+            })
+            .send()
+            .await?;
+        CopepodClient::handle_response_pub(response).await
+    }
+
+    /// Add an addon to the subscription of an organization that does not pay through Mollie. For one
+    /// that does, the server refuses it with 400: use [`Self::add_subscription_addon_idempotent`].
     pub async fn add_subscription_addon(
         &self,
         org_id: &str,
@@ -102,6 +138,37 @@ impl CopepodClient {
         .await
     }
 
+    /// Cancel an addon of the organization's subscription.
+    ///
+    /// `idempotency_key` is 1-160 ASCII letters, digits or `.:_-`. Keep it with the order: after a lost
+    /// response or a 503 `billing_reconciliation_required`, send the same key and body again, because
+    /// a new key can charge twice.
+    pub async fn cancel_subscription_addon_idempotent(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        feature_key: &str,
+        idempotency_key: &str,
+    ) -> Result<()> {
+        validate_idempotency_key(idempotency_key)?;
+        let response = self
+            .auth_request(
+                Method::DELETE,
+                &route!(
+                    "api/platform/orgs/{org_id}/apps/{app_id}/subscription/addons/{feature_key}",
+                    org_id,
+                    app_id; feature_key = encode_segment("feature_key", feature_key)?),
+            )
+            .await?
+            .header("Idempotency-Key", idempotency_key)
+            .send()
+            .await?;
+        CopepodClient::handle_response_pub::<serde_json::Value>(response).await?;
+        Ok(())
+    }
+
+    /// Cancel an addon of an organization that does not pay through Mollie. For one that does, the
+    /// server refuses it with 400: use [`Self::cancel_subscription_addon_idempotent`].
     pub async fn cancel_subscription_addon(
         &self,
         org_id: &str,
