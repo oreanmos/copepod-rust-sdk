@@ -1,4 +1,4 @@
-use crate::api::path::route;
+use crate::api::path::{route, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{AppEnv, ConfigEntry, ListResult};
@@ -42,7 +42,23 @@ impl CopepodClient {
             .await
     }
 
-    /// Delete config entries for an app.
+    /// Delete the config entry `key` of an environment; `env` is `production` when `None`.
+    pub async fn delete_config_entry(
+        &self,
+        app_id: &str,
+        key: &str,
+        env: Option<&str>,
+    ) -> Result<()> {
+        let mut query = vec![("key", key)];
+        if let Some(env) = env {
+            query.push(("env", env));
+        }
+        let path = route!("api/platform/apps/{app_id}/config", app_id);
+        self.delete(&with_query(path, &query)).await
+    }
+
+    /// Sends no key, which the server refuses with 400.
+    #[deprecated(note = "the server deletes one key at a time; use `delete_config_entry`")]
     pub async fn delete_config(&self, app_id: &str) -> Result<()> {
         self.delete(&route!("api/platform/apps/{app_id}/config", app_id))
             .await

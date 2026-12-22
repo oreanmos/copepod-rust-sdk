@@ -9,7 +9,7 @@ use crate::{
     MeTrialStartResponse,
 };
 
-fn validate_idempotency_key(key: &str) -> Result<()> {
+pub(crate) fn validate_idempotency_key(key: &str) -> Result<()> {
     if key.is_empty()
         || key.len() > 160
         || !key

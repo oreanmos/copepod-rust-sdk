@@ -2,14 +2,22 @@ use serde_json::Value;
 
 use crate::auth::TokenPair;
 use crate::client::CopepodClient;
-use crate::error::Result;
-use crate::models::auth::AuthResponse;
+use crate::error::{CopepodError, Result};
+use crate::models::auth::{AuthResponse, MfaChallenge};
 
 impl CopepodClient {
     /// Log in with email and password. Stores tokens automatically.
+    ///
+    /// An account with MFA on answers [`CopepodError::MfaRequired`]: pass the challenge's
+    /// `mfa_token` to [`Self::mfa_verify`] or [`Self::mfa_recovery`].
     pub async fn login(&self, email: &str, password: &str) -> Result<AuthResponse> {
         let body = serde_json::json!({ "email": email, "password": password });
-        let resp: AuthResponse = self.post("api/platform/auth/login", &body).await?;
+        let raw: Value = self.post("api/platform/auth/login", &body).await?;
+        if raw["mfa_required"] == true {
+            let challenge: MfaChallenge = serde_json::from_value(raw)?;
+            return Err(CopepodError::MfaRequired(challenge));
+        }
+        let resp: AuthResponse = serde_json::from_value(raw)?;
         self.token_store
             .set(TokenPair {
                 token: resp.token.clone(),

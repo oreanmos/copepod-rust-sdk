@@ -7,8 +7,8 @@ use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
-    ItemsResponse, ListResult, Ticket, TicketAttachment, TicketComment, TicketListQuery,
-    TicketStats,
+    ItemsResponse, ListResult, SupportTicketDetail, Ticket, TicketAttachment, TicketComment,
+    TicketListQuery, TicketStats,
 };
 
 impl CopepodClient {
@@ -340,8 +340,20 @@ impl CopepodClient {
         .await
     }
 
-    /// Get a support ticket by ID.
+    /// Get a support ticket by ID. [`Self::get_support_ticket_with_comments`] keeps the comments.
     pub async fn get_support_ticket(&self, org_id: &str, ticket_id: &str) -> Result<Ticket> {
+        Ok(self
+            .get_support_ticket_with_comments(org_id, ticket_id)
+            .await?
+            .ticket)
+    }
+
+    /// Get a support ticket and its comments.
+    pub async fn get_support_ticket_with_comments(
+        &self,
+        org_id: &str,
+        ticket_id: &str,
+    ) -> Result<SupportTicketDetail> {
         self.get(&route!(
             "api/platform/orgs/{org_id}/support/tickets/{ticket_id}",
             org_id,

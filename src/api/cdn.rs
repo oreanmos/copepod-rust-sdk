@@ -3,11 +3,19 @@ use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::CdnRule;
 
+/// The answer around an app's CDN rules.
+#[derive(serde::Deserialize)]
+struct CdnAnswer {
+    cdn: Option<CdnRule>,
+}
+
 impl CopepodClient {
-    /// Get CDN rules for an app.
-    pub async fn get_cdn_rules(&self, app_id: &str) -> Result<CdnRule> {
-        self.get(&route!("api/platform/apps/{app_id}/cdn", app_id))
-            .await
+    /// Get CDN rules for an app; `None` until the first [`Self::update_cdn_rules`].
+    pub async fn get_cdn_rules(&self, app_id: &str) -> Result<Option<CdnRule>> {
+        let answer: CdnAnswer = self
+            .get(&route!("api/platform/apps/{app_id}/cdn", app_id))
+            .await?;
+        Ok(answer.cdn)
     }
 
     /// Update CDN rules for an app.

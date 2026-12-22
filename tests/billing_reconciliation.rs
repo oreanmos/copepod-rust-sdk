@@ -82,7 +82,7 @@ async fn checkout_coded_503_is_billing_reconciliation_required() {
     let msg = "The checkout outcome is unknown; check the payment provider, then retry.";
     let server = answer("POST", &format!("{ORG}/billing/checkout"), coded(msg)).await;
     let err = client(&server)
-        .create_checkout("org", &json!({"plan_slug": "pro"}))
+        .create_checkout_idempotent("org", "order-1", &json!({"plan": "pro"}))
         .await
         .unwrap_err();
     assert_reconciliation(&err, msg);
@@ -93,7 +93,7 @@ async fn checkout_503_without_a_code_is_not_billing_reconciliation_required() {
     let msg = "Billing provider call failed (checkout)";
     let server = answer("POST", &format!("{ORG}/billing/checkout"), uncoded(msg)).await;
     let err = client(&server)
-        .create_checkout("org", &json!({"plan_slug": "pro"}))
+        .create_checkout_idempotent("org", "order-1", &json!({"plan": "pro"}))
         .await
         .unwrap_err();
     assert_not_reconciliation(&err, msg);

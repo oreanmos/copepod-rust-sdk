@@ -198,10 +198,15 @@ pub struct RebalanceSkippedMove {
     pub reason: String,
 }
 
+/// What a rebalance did: a cluster queues the moves, a single node makes them at once.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RebalanceExecutionResponse {
+    /// Moves queued by a cluster, or made by a single node (`executed` on the wire).
+    #[serde(alias = "executed")]
     pub accepted: usize,
+    #[serde(default)]
     pub move_ids: Vec<String>,
+    #[serde(default)]
     pub skipped: Vec<RebalanceSkippedMove>,
     pub message: String,
 }

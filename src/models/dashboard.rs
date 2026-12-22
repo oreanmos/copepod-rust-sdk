@@ -13,6 +13,14 @@ pub struct DashboardStats {
     pub total_records: Option<u64>,
     #[serde(default)]
     pub storage_used: Option<u64>,
+    /// Requests in the last 24 hours.
+    #[serde(default)]
+    pub requests_24h: Option<u64>,
+    /// Failed requests in the last 24 hours.
+    #[serde(default)]
+    pub errors_24h: Option<u64>,
+    #[serde(default)]
+    pub avg_duration_ms_24h: Option<f64>,
 }
 
 /// A single metrics data point. No route answers with it; see [`ServerMetricsPoint`].
@@ -91,14 +99,37 @@ pub struct ResourceInfo {
     pub memory_usage: Option<f64>,
     #[serde(default)]
     pub disk_usage: Option<DiskUsage>,
+    /// Every disk of the server. The three fields above are never sent.
+    #[serde(default)]
+    pub disk: Vec<DiskUsage>,
+    /// When a cache is configured.
+    #[serde(default)]
+    pub cache: Option<ResourceCache>,
 }
 
-/// Disk usage details.
+/// Disk usage details, in bytes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiskUsage {
+    #[serde(default)]
+    pub path: String,
+    /// `total_bytes` on the wire.
+    #[serde(alias = "total_bytes")]
     pub total: u64,
+    /// `used_bytes` on the wire.
+    #[serde(alias = "used_bytes")]
     pub used: u64,
+    /// `available_bytes` on the wire.
+    #[serde(alias = "available_bytes")]
     pub available: u64,
+}
+
+/// The state of the server's cache.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResourceCache {
+    pub connected: bool,
+    pub used_memory_bytes: u64,
+    pub total_keys: u64,
+    pub hit_rate: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

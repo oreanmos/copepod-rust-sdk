@@ -12,11 +12,21 @@ pub struct AuthResponse {
     pub user: User,
 }
 
-/// MFA challenge returned when MFA is required.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// MFA challenge returned when MFA is required. `Debug` leaves the token out.
+#[derive(Clone, Serialize, Deserialize)]
 pub struct MfaChallenge {
     pub mfa_required: bool,
+    /// Finishes the sign-in together with a code. Short-lived.
     pub mfa_token: String,
+}
+
+impl std::fmt::Debug for MfaChallenge {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MfaChallenge")
+            .field("mfa_required", &self.mfa_required)
+            .field("mfa_token", &"<redacted>")
+            .finish()
+    }
 }
 
 /// Response from MFA enrollment endpoint.
@@ -56,8 +66,12 @@ pub struct User {
     /// A platform user sends a bool, an app record sends 0 or 1.
     #[serde(default, deserialize_with = "bool_or_flag")]
     pub verified: bool,
+    /// An app record's own `avatar` field. A platform user has [`User::avatar_url`].
     #[serde(default)]
     pub avatar: Option<String>,
+    /// The picture of a platform user.
+    #[serde(default)]
+    pub avatar_url: Option<String>,
     /// The Unix epoch when absent: a platform sign-in answer sends only `id`, `email` and
     /// `name`; read `get_me` for the dates.
     #[serde(default)]

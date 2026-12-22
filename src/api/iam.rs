@@ -1,7 +1,7 @@
 use crate::api::path::route;
 use crate::client::CopepodClient;
 use crate::error::Result;
-use crate::models::{IamRole, ListResult, PolicyBinding, ServiceAccount};
+use crate::models::{IamRole, ListResult, PolicyBinding, ServiceAccount, ServiceAccountCreated};
 
 impl CopepodClient {
     // --- IAM Roles ---
@@ -105,12 +105,12 @@ impl CopepodClient {
         .await
     }
 
-    /// Create a service account.
+    /// Create a service account. The answer holds its API key, which is shown only here.
     pub async fn create_service_account(
         &self,
         org_id: &str,
         body: &impl serde::Serialize,
-    ) -> Result<ServiceAccount> {
+    ) -> Result<ServiceAccountCreated> {
         self.post(
             &route!("api/platform/orgs/{org_id}/service-accounts", org_id),
             body,

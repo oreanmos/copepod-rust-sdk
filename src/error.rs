@@ -350,6 +350,12 @@ pub enum CopepodError {
     #[error("Auth error: {0}")]
     Auth(String),
 
+    /// The password was right and the account has MFA on: finish the sign-in with
+    /// [`crate::CopepodClient::mfa_verify`] or [`crate::CopepodClient::mfa_recovery`] and the
+    /// challenge's `mfa_token`. No tokens were stored.
+    #[error("A second factor is required to finish signing in")]
+    MfaRequired(crate::models::MfaChallenge),
+
     /// A client-side request argument failed validation.
     #[error("Invalid argument: {0}")]
     InvalidArgument(String),
@@ -372,6 +378,14 @@ pub enum CopepodError {
 }
 
 impl CopepodError {
+    /// The challenge of a platform sign-in that needs a second factor.
+    pub fn mfa_challenge(&self) -> Option<&crate::models::MfaChallenge> {
+        match self {
+            Self::MfaRequired(challenge) => Some(challenge),
+            _ => None,
+        }
+    }
+
     /// `Some(code)` when the error is `Api` (or `ApiWithDetails`) with status 415, 422 or 503
     /// and any one of the four media codes (`unsupported_media_type`, `media_too_large`,
     /// `media_processing_failed`, `media_busy`); the status is not tied to a particular code.

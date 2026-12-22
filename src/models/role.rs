@@ -23,6 +23,12 @@ pub struct UserRole {
     pub created: DateTime<Utc>,
 }
 
+/// The answer of giving a user a role.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RoleAssigned {
+    pub assigned: bool,
+}
+
 /// An action entry (permission).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActionEntry {

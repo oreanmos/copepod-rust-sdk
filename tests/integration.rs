@@ -141,10 +141,11 @@ async fn app_user_plan_change_submit_posts_consent() {
         .unwrap();
 
     let response = client
-        .change_app_user_plan(
+        .change_app_user_plan_idempotent(
             "o1",
             "a1",
             "users",
+            "order-1",
             &copepod_sdk::AppPlanChangeRequest {
                 target_plan: "pro".to_string(),
                 accepted_terms_version: Some("2026-05-plan-change-v1".to_string()),

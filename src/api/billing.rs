@@ -1,6 +1,7 @@
 use reqwest::Method;
 use serde_json::Value;
 
+use crate::api::billing_self_service::validate_idempotency_key;
 use crate::api::path::{route, with_query};
 use crate::client::CopepodClient;
 use crate::error::Result;
@@ -20,7 +21,33 @@ impl CopepodClient {
             .await
     }
 
-    /// Create a checkout session for an organization.
+    /// Create a checkout session for an organization; the body is a [`crate::OrgCheckoutRequest`].
+    ///
+    /// `idempotency_key` is 1-160 ASCII letters, digits or `.:_-`. Keep it with the order: after a lost
+    /// response or a 503 `billing_reconciliation_required`, send the same key and body again, because
+    /// a new key can charge twice.
+    pub async fn create_checkout_idempotent(
+        &self,
+        org_id: &str,
+        idempotency_key: &str,
+        body: &impl serde::Serialize,
+    ) -> Result<CheckoutSession> {
+        validate_idempotency_key(idempotency_key)?;
+        let response = self
+            .auth_request(
+                Method::POST,
+                &route!("api/platform/orgs/{org_id}/billing/checkout", org_id),
+            )
+            .await?
+            .header("Idempotency-Key", idempotency_key)
+            .json(body)
+            .send()
+            .await?;
+        CopepodClient::handle_response_pub(response).await
+    }
+
+    /// Create a checkout session without an `Idempotency-Key`, which the server refuses with 400.
+    #[deprecated(note = "the server needs an `Idempotency-Key`; use `create_checkout_idempotent`")]
     pub async fn create_checkout(
         &self,
         org_id: &str,
@@ -343,11 +370,40 @@ impl CopepodClient {
 
     /// Submit an app-user plan change using the caller's app-user bearer token.
     ///
+    /// `idempotency_key` is 1-160 ASCII letters, digits or `.:_-`. Keep it with the order: after a lost
+    /// response or a 503 `billing_reconciliation_required`, send the same key and body again, because
+    /// a new key can charge twice.
+    ///
     /// A 503 `billing_reconciliation_required` ([`crate::CopepodError::is_billing_reconciliation_required`];
     /// older servers send the 503 without a code) means the outcome at the payment provider is
-    /// unknown: check it, then send the same request again. A `redirect_url` is checked as on
-    /// checkout (400 with no code if not HTTPS, 422 `redirect_url_not_allowed` if the origin is
-    /// not allowed).
+    /// unknown. A `redirect_url` is checked as on checkout (400 with no code if not HTTPS, 422
+    /// `redirect_url_not_allowed` if the origin is not allowed).
+    pub async fn change_app_user_plan_idempotent(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        idempotency_key: &str,
+        body: &AppPlanChangeRequest,
+    ) -> Result<AppPlanChangeResponse> {
+        validate_idempotency_key(idempotency_key)?;
+        let response = self
+            .auth_request(
+                Method::POST,
+                &route!("api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/subscription/change", org_id, app_id, collection),
+            )
+            .await?
+            .header("Idempotency-Key", idempotency_key)
+            .json(body)
+            .send()
+            .await?;
+        CopepodClient::handle_response_pub(response).await
+    }
+
+    /// Submit an app-user plan change without an `Idempotency-Key`, which the server refuses with 400.
+    #[deprecated(
+        note = "the server needs an `Idempotency-Key`; use `change_app_user_plan_idempotent`"
+    )]
     pub async fn change_app_user_plan(
         &self,
         org_id: &str,

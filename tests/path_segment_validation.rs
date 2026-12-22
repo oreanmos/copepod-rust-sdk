@@ -279,6 +279,17 @@ async fn addons_validate_org_app_and_plan() {
     probe_oa!(f, "list_subscription_addons", |o, a| c
         .list_subscription_addons(o, a));
     probe!(f, "list_plan_addons", |bad| c.list_plan_addons(bad));
+    probe_oa!(f, "add_subscription_addon_idempotent", |o, a| c
+        .add_subscription_addon_idempotent(o, a, "k", "key"));
+    probe_oa!(f, "cancel_subscription_addon_idempotent", |o, a| c
+        .cancel_subscription_addon_idempotent(o, a, "k", "key"));
+    probe!(f, "create_checkout_idempotent", |bad| c
+        .create_checkout_idempotent(bad, "key", &json!({})));
+    let change = serde_json::from_value(json!({ "target_plan": "pro" })).unwrap();
+    probe_oa!(f, "change_app_user_plan_idempotent", |o, a| c
+        .change_app_user_plan_idempotent(o, a, "users", "key", &change));
+    probe!(f, "change_app_user_plan_idempotent collection", |bad| c
+        .change_app_user_plan_idempotent("o", "a", bad, "key", &change));
     finish(&server, f).await;
 }
 
@@ -888,6 +899,10 @@ async fn tickets_validate_org_app_and_ticket_ids() {
         .download_attachment("o", "a", "t", bad));
     probe!(f, "get_ticket", |bad| c.get_ticket(bad));
     probe!(f, "list_support_tickets", |bad| c.list_support_tickets(bad));
+    probe!(f, "get_support_ticket_with_comments org", |bad| c
+        .get_support_ticket_with_comments(bad, "t"));
+    probe!(f, "get_support_ticket_with_comments ticket", |bad| c
+        .get_support_ticket_with_comments("o", bad));
     probe!(f, "get_support_ticket org", |bad| c
         .get_support_ticket(bad, "t"));
     probe!(f, "get_support_ticket ticket", |bad| c
@@ -961,6 +976,8 @@ async fn app_only_routes_validate_app_id() {
     let (server, c) = setup().await;
     let mut f = Vec::new();
     probe!(f, "get_cdn_rules", |bad| c.get_cdn_rules(bad));
+    probe!(f, "delete_config_entry", |bad| c
+        .delete_config_entry(bad, "k", None));
     probe!(f, "purge_cdn", |bad| c.purge_cdn(bad));
     probe!(f, "list_envs", |bad| c.list_envs(bad));
     probe!(f, "get_config", |bad| c.get_config(bad));
