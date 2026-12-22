@@ -290,3 +290,15 @@ async fn action_logs_are_read_under_the_servers_names() {
     let (_server, c) = answering("logs/l1", log).await;
     assert_eq!(c.get_log("l1").await.unwrap().action, "list");
 }
+
+#[tokio::test]
+async fn actions_are_read_under_the_servers_names() {
+    let body = json!([{
+        "id": "n1", "action_key": "records.create", "name": "Create record", "description": "d",
+        "handler_group": "records", "is_public": false, "created": T, "updated": T
+    }]);
+    let (_server, c) = answering("actions", body).await;
+    let actions = c.list_actions().await.unwrap();
+    assert_eq!(actions[0].key, "records.create");
+    assert_eq!(actions[0].group.as_deref(), Some("records"));
+}
