@@ -5,6 +5,12 @@ use crate::client::CopepodClient;
 use crate::error::Result;
 use crate::models::{ItemsResponse, ListResult, User};
 
+/// One app user as the server sends it, with roles, stats and achievements around it.
+#[derive(serde::Deserialize)]
+struct AppUserAnswer {
+    user: User,
+}
+
 impl CopepodClient {
     /// List users of an app.
     pub async fn list_app_users(&self, org_id: &str, app_id: &str) -> Result<ListResult<User>> {
@@ -18,13 +24,15 @@ impl CopepodClient {
 
     /// Get an app user by ID.
     pub async fn get_app_user(&self, org_id: &str, app_id: &str, user_id: &str) -> Result<User> {
-        self.get(&route!(
-            "api/platform/orgs/{org_id}/apps/{app_id}/app-users/{user_id}",
-            org_id,
-            app_id,
-            user_id
-        ))
-        .await
+        let answer: AppUserAnswer = self
+            .get(&route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/app-users/{user_id}",
+                org_id,
+                app_id,
+                user_id
+            ))
+            .await?;
+        Ok(answer.user)
     }
 
     /// Get statistics for an app user.
