@@ -215,7 +215,9 @@ async fn app_users_are_read_from_the_app_users_routes() {
     let list = c.list_app_users("o1", "a1").await.unwrap();
     assert_eq!((list.page, list.total_items, list.items.len()), (2, 31, 1));
 
-    let (_server, c) = answering("orgs/o1/apps/a1/app-users/u1", user).await;
+    // One user comes with their roles, stats and achievements around them.
+    let one = json!({ "user": user, "roles": [], "stats": { "user_id": "u1", "login_count": 0 }, "achievements": [] });
+    let (_server, c) = answering("orgs/o1/apps/a1/app-users/u1", one).await;
     assert_eq!(c.get_app_user("o1", "a1", "u1").await.unwrap().id, "u1");
 
     let (_server, c) = answering("orgs/o1/apps/a1/app-users/u1/stats", json!({ "xp": 1 })).await;
@@ -263,4 +265,28 @@ async fn an_answer_without_items_or_with_a_bad_row_is_still_an_error() {
     let (_server, c) = answering("orgs", json!([{ "id": "o1" }])).await;
     let error = c.list_orgs().await.unwrap_err();
     assert!(format!("{error:?}").contains("name"), "{error:?}");
+}
+
+#[tokio::test]
+async fn action_logs_are_read_under_the_servers_names() {
+    let log = json!({
+        "id": "l1", "app_id": "a1", "org_id": "o1", "user_id": "u1", "user_email": "a@x.test", "user_name": null,
+        "category": "action", "handler_group": "collections", "handler_action": "list", "http_method": "GET",
+        "request_path": "/api/platform/orgs/o1/apps/a1/collections", "query_string": null, "request_body": null,
+        "status_code": 200, "duration_ms": 3, "is_success": true, "is_exception": false, "error_code": null,
+        "exception_details": null, "message": null, "ip_address": "203.0.113.7", "user_agent": "", "created": T
+    });
+    let page =
+        json!({ "items": [log], "page": 1, "per_page": 50, "total_items": 135, "total_pages": 3 });
+    let (_server, c) = answering("logs", page).await;
+    let list = c.list_logs().await.unwrap();
+    assert_eq!((list.total_items, list.total_pages), (135, 3));
+    let entry = &list.items[0];
+    assert_eq!(entry.action, "list");
+    assert_eq!(entry.ip.as_deref(), Some("203.0.113.7"));
+    assert_eq!(entry.handler_group.as_deref(), Some("collections"));
+    assert_eq!(entry.status_code, Some(200));
+
+    let (_server, c) = answering("logs/l1", log).await;
+    assert_eq!(c.get_log("l1").await.unwrap().action, "list");
 }
