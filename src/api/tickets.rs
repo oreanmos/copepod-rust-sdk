@@ -3,13 +3,35 @@ use reqwest::header::AUTHORIZATION;
 use reqwest::Method;
 use serde_json::Value;
 
-use crate::api::path::route;
+use crate::api::path::{encode_segment, route};
 use crate::client::CopepodClient;
 use crate::error::{CopepodError, Result};
 use crate::models::{
     ItemsResponse, ListResult, SupportTicketDetail, Ticket, TicketAttachment, TicketComment,
     TicketListQuery, TicketStats,
 };
+
+/// `Content-Disposition` naming an uploaded file. A header reliably carries only plain ASCII, so
+/// any other name also goes as `filename*` (RFC 8187), which the server prefers.
+fn attachment_disposition(filename: &str) -> Result<String> {
+    if filename.chars().any(|c| c.is_ascii_control()) {
+        return Err(CopepodError::InvalidArgument(
+            "filename must not contain control characters".to_string(),
+        ));
+    }
+    let is_plain = |c: char| (c.is_ascii_graphic() || c == ' ') && c != '"' && c != '\\';
+    let plain: String = filename
+        .chars()
+        .map(|c| if is_plain(c) { c } else { '_' })
+        .collect();
+    if plain == filename {
+        return Ok(format!("attachment; filename=\"{filename}\""));
+    }
+    let encoded = encode_segment("filename", filename)?;
+    Ok(format!(
+        "attachment; filename=\"{plain}\"; filename*=UTF-8''{encoded}"
+    ))
+}
 
 impl CopepodClient {
     async fn get_ticket_list_with_query(
@@ -194,6 +216,9 @@ impl CopepodClient {
     // -- Ticket attachments --
 
     /// Upload an attachment to a ticket.
+    ///
+    /// The server keeps the last part of a path as the file's name and may refuse a file for its
+    /// size (413) or extension (400).
     pub async fn upload_attachment(
         &self,
         org_id: &str,
@@ -215,7 +240,7 @@ impl CopepodClient {
             .header(reqwest::header::CONTENT_TYPE, content_type)
             .header(
                 reqwest::header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{}\"", filename),
+                attachment_disposition(filename)?,
             )
             .body(data);
         if let Some(pair) = self.token_store.get().await {
