@@ -39,6 +39,10 @@ pub struct Space {
     pub owner_user_id: String,
     #[serde(default)]
     pub anonymous_read: bool,
+    /// Whether people who leave or are removed keep a copy of what they
+    /// added. `None` from a server that does not know the rule.
+    #[serde(default)]
+    pub leavers_keep_copies: Option<bool>,
     pub created: String,
     #[serde(default)]
     pub deleted_at: Option<String>,
@@ -116,6 +120,10 @@ pub struct SpaceInvitePreview {
     pub created: Option<String>,
     pub expires_at: String,
     pub status: SpaceInvitePreviewStatus,
+    /// The Space's rule for people who leave. `None` unless `status` is
+    /// pending, and from a server that does not know the rule.
+    #[serde(default)]
+    pub leavers_keep_copies: Option<bool>,
 }
 
 /// Body of `POST spaces/{space_id}/invites`. Which roles a Space accepts

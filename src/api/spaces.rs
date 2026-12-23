@@ -132,6 +132,28 @@ impl CopepodClient {
         .await
     }
 
+    /// Set whether people who leave a private Space, or are removed from it,
+    /// keep a copy of what they added
+    /// (`PATCH spaces/{id} {"leavers_keep_copies": on}`, owner only).
+    ///
+    /// Errors: 403 `insufficient_role`, 404 `space_not_found`, 422
+    /// `not_private` for a commons, 503 `space_leaver_rules_upgrading` during
+    /// a rolling upgrade.
+    pub async fn set_space_leavers_keep_copies(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        space_id: &str,
+        on: bool,
+    ) -> Result<Space> {
+        validate_id("space_id", space_id)?;
+        self.patch(
+            &format!("{}/spaces/{space_id}", base(org_id, app_id)),
+            &serde_json::json!({ "leavers_keep_copies": on }),
+        )
+        .await
+    }
+
     /// Delete a Space (owner only). It stops resolving at once.
     pub async fn delete_space(&self, org_id: &str, app_id: &str, space_id: &str) -> Result<()> {
         validate_id("space_id", space_id)?;
