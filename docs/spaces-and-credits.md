@@ -26,6 +26,13 @@ in a commons). A Space the caller does not belong to is 404
 operation is 403 `insufficient_role` (`err.is_space_not_found()`,
 `err.is_insufficient_role()`; other codes are constants in `error.rs`).
 
+`set_space_leavers_keep_copies(org, app, space_id, on)` is the owner's switch
+for whether people who leave or are removed keep a copy of what they added.
+`Space.leavers_keep_copies` and `SpaceInvitePreview.leavers_keep_copies` read
+it; `None` means the server does not know the rule (in a preview also: not
+pending). Errors: 403 `insufficient_role`, 404 `space_not_found`, 422
+`not_private` for a commons, 503 `space_leaver_rules_upgrading`.
+
 ## Records and files in a Space
 
 Space-scoped collections need `X-Space-Id`; without it the server answers 400
