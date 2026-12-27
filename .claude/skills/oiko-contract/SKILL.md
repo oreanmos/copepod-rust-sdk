@@ -46,6 +46,9 @@ full commit SHA) and its tests are wiremock-only.
   `python3 scripts/generate_openapi_surface.py --check`. Commit both.
 - Stable, machine-readable error codes for anything a client must branch on
   (pattern: `raft_leader_unavailable`).
+- An answer an app tests against is recorded in `openapi/answers/` from the real
+  server (its README says how). A changed answer fails `billing_answers`: refresh
+  the files here, then OikoNotes' copy (`scripts/quality/copepod-answers.mjs`).
 
 ### 2. SDK slice (copepod-rust-sdk)
 
@@ -89,6 +92,9 @@ afterwards and never commit it (CI uses `--locked`).
    `CARGO_TARGET_DIR=target/local cargo update -p copepod-sdk` and `make app-ssr`.
 2. Call the SDK only through `CopepodBridge` (`crates/app-kit/src/ssr/copepod.rs`
    and `ssr/copepod/`); map errors through the existing `From<CopepodError>`.
+   In tests, answer with a recorded answer (`quality/copepod-answers/`), never
+   with JSON written from memory: a made-up status once kept every trial customer
+   from buying a plan.
 3. Consume it in the store (`ssr/copepod_store/`), keep the local store
    (`ssr/local_store/`) behaviour coherent for desktop mode, and expose it to UI
    through server functions / `crate::api`.
