@@ -5,9 +5,13 @@ use crate::api::path::route;
 use crate::error::Result;
 use crate::{
     CopepodClient, CopepodError, MeBillingSummary, MeCheckoutRequest, MeCheckoutResponse,
+    MeGooglePlayPurchaseRequest, MeGooglePlayPurchaseResponse, MeGooglePlayStatus,
     MePaymentRecoveryRequest, MePaymentRecoveryResponse, MeReceiptList, MeTrialStartRequest,
     MeTrialStartResponse,
 };
+
+/// The server's limit on a Google Play purchase token, in characters.
+const MAX_PURCHASE_TOKEN_CHARS: usize = 1500;
 
 pub(crate) fn validate_idempotency_key(key: &str) -> Result<()> {
     if key.is_empty()
@@ -73,7 +77,10 @@ impl CopepodClient {
     /// carries `checkout_url` (nullable) and `expires_at` at its top level;
     /// read them with [`CopepodError::checkout_pending_details`].
     /// Invalid arguments fail offline. Older
-    /// servers return 404.
+    /// servers return 404. While the user has a live Google Play purchase,
+    /// this, the trial start and payment recovery answer 409
+    /// `managed_by_google_play`
+    /// ([`CopepodError::is_managed_by_google_play`]).
     pub async fn me_start_checkout(
         &self,
         org_id: &str,
@@ -248,5 +255,63 @@ impl CopepodClient {
             .send()
             .await?;
         CopepodClient::handle_response_pub(response).await
+    }
+
+    /// What the signed-in app user can buy on Google Play.
+    ///
+    /// `GET .../auth/{collection}/me/billing/google-play` with the app-user
+    /// bearer token. The first call creates the `account_id`.
+    /// `replaces_purchase_token` in the answer is a secret: never log it. Older
+    /// servers return 404.
+    pub async fn me_google_play_status(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+    ) -> Result<MeGooglePlayStatus> {
+        self.get(&route!(
+            "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/google-play",
+            org_id,
+            app_id,
+            collection
+        ))
+        .await
+    }
+
+    /// Link a Google Play purchase to the signed-in app user.
+    ///
+    /// `POST .../auth/{collection}/me/billing/google-play/purchases` with the
+    /// app-user bearer token. Idempotent by token. The token must be 1 to 1,500
+    /// characters ([`CopepodError::InvalidArgument`] otherwise, before any
+    /// request). The server allows 10 calls per user and minute (429). Errors:
+    /// 409 `purchase_belongs_to_another_account`,
+    /// `subscription_active_elsewhere` (Google refunds the purchase),
+    /// `charged_twice` (one of the two plans needs a refund); 422
+    /// `purchase_not_valid`, `google_play_not_configured`; 503
+    /// `google_play_unavailable`, `store_purchases_upgrading` (retry both).
+    /// Older servers return 404.
+    pub async fn me_google_play_link_purchase(
+        &self,
+        org_id: &str,
+        app_id: &str,
+        collection: &str,
+        body: &MeGooglePlayPurchaseRequest,
+    ) -> Result<MeGooglePlayPurchaseResponse> {
+        let chars = body.purchase_token.chars().count();
+        if !(1..=MAX_PURCHASE_TOKEN_CHARS).contains(&chars) {
+            return Err(CopepodError::InvalidArgument(
+                "purchase_token must be 1 to 1500 characters".into(),
+            ));
+        }
+        self.post(
+            &route!(
+                "api/platform/orgs/{org_id}/apps/{app_id}/auth/{collection}/me/billing/google-play/purchases",
+                org_id,
+                app_id,
+                collection
+            ),
+            body,
+        )
+        .await
     }
 }
