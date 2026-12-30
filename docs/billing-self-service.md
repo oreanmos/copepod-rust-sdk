@@ -81,3 +81,35 @@ A checkout, plan change, payment recovery or refund whose outcome at the provide
 answers 503 `billing_reconciliation_required` (`BILLING_RECONCILIATION_REQUIRED_CODE`,
 `err.is_billing_reconciliation_required()`). Check the provider, then send the same request
 again. Older servers send the same 503 without a code.
+
+## Google Play
+
+For an app that sells on Google Play. Both calls use the app-user bearer token.
+
+- `me_google_play_status(org, app, collection)` returns `MeGooglePlayStatus`:
+  `available`, `package_name`, `account_id` (pass to Google as
+  `obfuscatedAccountId`), `products`, `replaces_purchase_token` (for an upgrade
+  or downgrade), `blocked_by` (`website`, `checkout_pending` or `None`) and
+  `website_access_ends_at` (a purchase ends a cancelled website plan early).
+- `me_google_play_link_purchase(org, app, collection, &MeGooglePlayPurchaseRequest)`
+  is idempotent by token; the token must be 1 to 1,500 characters (checked
+  offline). `status` is `active` or `pending`; send a pending token again later.
+  Errors: 409 `purchase_belongs_to_another_account`,
+  `subscription_active_elsewhere`, `charged_twice`; 422 `purchase_not_valid`,
+  `google_play_not_configured`; 503 `google_play_unavailable`,
+  `store_purchases_upgrading` (retry); 429 above 10 calls a minute. Each code has
+  a `*_CODE` constant.
+
+Purchase tokens are secrets. `Debug` of the request and of the status redacts
+them; do not log the fields themselves.
+
+`MeBillingSummary` gains `provider` (`website`, `google_play` or `None`) and
+`manage_url` (Google's subscription page); both are `None` from older servers.
+While the user has a live Google Play purchase, website operations (checkout,
+plan change and preview, cancel, payment recovery, storage-pack subscribe, trial
+start, and the admin checkout and trial) answer 409 `managed_by_google_play`
+(`err.is_managed_by_google_play()`).
+
+`AppBillingSettings` and `AppBillingSettingsUpdate` carry `google_play`
+(`GooglePlayAppSettings`): the package name (platform admin only; `None` keeps
+it) and the products, which a write replaces as a whole.

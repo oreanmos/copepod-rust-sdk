@@ -298,6 +298,33 @@ pub struct AppBillingSettings {
     /// 200), so check the value in the returned settings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mollie_profile_id: Option<String>,
+    /// Google Play package and products. `None` until a platform admin sets
+    /// them, and omitted from a PUT, so the server keeps the stored value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub google_play: Option<GooglePlayAppSettings>,
+}
+
+/// The Android package an app sells under and the Play products that map to its
+/// plans (`google_play` in the billing settings).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GooglePlayAppSettings {
+    /// Android application id. Only a platform admin may set or change it.
+    /// `None` is omitted from a write, so the server keeps the app's package.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package_name: Option<String>,
+    /// At most 50. A write replaces the whole list.
+    #[serde(default)]
+    pub products: Vec<GooglePlayProduct>,
+}
+
+/// One Play Console product and base plan, and the plan it buys.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GooglePlayProduct {
+    pub product_id: String,
+    pub base_plan_id: String,
+    pub plan_slug: String,
+    /// `month` or `year`.
+    pub billing_interval: String,
 }
 
 fn default_true() -> bool {
@@ -330,7 +357,7 @@ impl BillingSettingsBody for AppBillingSettingsUpdate {}
 ///
 /// Sending an empty or whitespace-only string for `statement_name`, `signup_return_url` or
 /// `mollie_profile_id` clears that value on the server. This type has no way to send an
-/// explicit `null` (clearing `trial_plan_slug` or `billing_manage_url`).
+/// explicit `null` (clearing `trial_plan_slug`, `billing_manage_url` or `google_play`).
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct AppBillingSettingsUpdate {
     /// Whether registration needs a billing intent.
@@ -370,6 +397,10 @@ pub struct AppBillingSettingsUpdate {
     /// key silently, so check the returned settings.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mollie_profile_id: Option<String>,
+    /// Google Play package and products. A server without Google Play support
+    /// drops this key silently, so check the returned settings.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub google_play: Option<GooglePlayAppSettings>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

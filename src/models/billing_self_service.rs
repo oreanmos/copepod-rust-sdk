@@ -175,6 +175,13 @@ pub struct MeBillingSummary {
     /// than this field.
     #[serde(default)]
     pub trial_used: bool,
+    /// Who bills the plan: `website`, `google_play`, or `None` without a paid
+    /// plan (and against servers older than this field).
+    #[serde(default)]
+    pub provider: Option<String>,
+    /// Google's subscription page for a Google Play plan.
+    #[serde(default)]
+    pub manage_url: Option<String>,
 }
 
 /// One receipt in the caller's list. Amounts use the `_cents` convention.
@@ -220,4 +227,74 @@ pub struct MePaymentRecoveryResponse {
     pub amount_cents: i64,
     pub currency: String,
     pub grace_ends_at: String,
+}
+
+/// Body of `POST .../me/billing/google-play/purchases`. `Debug` redacts the token.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct MeGooglePlayPurchaseRequest {
+    /// Google's purchase token, 1 to 1,500 characters. It is a secret.
+    pub purchase_token: String,
+}
+
+impl std::fmt::Debug for MeGooglePlayPurchaseRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("MeGooglePlayPurchaseRequest { purchase_token: redacted }")
+    }
+}
+
+/// The answer to a linked purchase.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeGooglePlayPurchaseResponse {
+    /// `active` or `pending`. A pending purchase gives no plan yet: send the
+    /// token again later.
+    pub status: String,
+    pub summary: MeBillingSummary,
+}
+
+/// One Google Play product and base plan the app can buy.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeGooglePlayProduct {
+    pub product_id: String,
+    pub base_plan_id: String,
+    pub plan_slug: String,
+    /// `month` or `year`.
+    pub billing_interval: String,
+}
+
+/// `GET .../me/billing/google-play`. `Debug` redacts `replaces_purchase_token`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MeGooglePlayStatus {
+    /// `false` while the server cannot take a purchase (not configured, or an
+    /// upgrade in progress).
+    pub available: bool,
+    pub package_name: Option<String>,
+    /// Pass to Google as `obfuscatedAccountId`.
+    pub account_id: Option<String>,
+    pub products: Vec<MeGooglePlayProduct>,
+    /// The token of the caller's current purchase, for an upgrade or
+    /// downgrade. It is a secret.
+    pub replaces_purchase_token: Option<String>,
+    /// `website`, `checkout_pending` or `None`.
+    pub blocked_by: Option<String>,
+    /// When the paid time of a cancelled website plan ends; a Google purchase
+    /// ends it early.
+    #[serde(default)]
+    pub website_access_ends_at: Option<String>,
+}
+
+impl std::fmt::Debug for MeGooglePlayStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MeGooglePlayStatus")
+            .field("available", &self.available)
+            .field("package_name", &self.package_name)
+            .field("account_id", &self.account_id)
+            .field("products", &self.products)
+            .field(
+                "replaces_purchase_token",
+                &self.replaces_purchase_token.as_ref().map(|_| "redacted"),
+            )
+            .field("blocked_by", &self.blocked_by)
+            .field("website_access_ends_at", &self.website_access_ends_at)
+            .finish()
+    }
 }

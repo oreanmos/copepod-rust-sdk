@@ -4,6 +4,8 @@ mod content;
 pub use content::*;
 mod products;
 pub use products::*;
+mod google_play;
+pub use google_play::*;
 
 /// Stable Copepod error code returned while no Raft leader can serve a request.
 pub const RAFT_LEADER_UNAVAILABLE_CODE: &str = "raft_leader_unavailable";
