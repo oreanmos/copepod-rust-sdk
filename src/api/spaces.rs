@@ -144,7 +144,7 @@ impl CopepodClient {
     ) -> Result<Space> {
         validate_id("space_id", space_id)?;
         self.patch(
-            &format!("{}/spaces/{space_id}", base(org_id, app_id)),
+            &route!("{base}/spaces/{space_id}", space_id; base = base(org_id, app_id)?),
             &serde_json::json!({ "leavers_keep_copies": on }),
         )
         .await
